@@ -231,6 +231,9 @@ The system follows this entity relationship:
 - R1 `/reports/installed`: pure logic in `src/lib/utils/installed-matrix.ts` (cell status vs the
   LPAR's package: match/behind/ahead/not_in_package/missing/no_package), query `getInstalledMatrix()`
   in `src/lib/server/reports.ts`, CSV at `/reports/installed/export` (one row per LPAR x product).
+- Software by customer `/reports/software-by-customer` (no ID in the needs doc): per customer, installed product x
+  version/PTF with its LPARs; `buildSoftwareByCustomer()` in `src/lib/utils/software-by-customer.ts`, CSV one row per
+  customer x product x level.
 - R3 `/reports/vendor-base`: per product x release (LPARs, customers, share, PTF range), "Per customer"
   pivot; logic in `src/lib/utils/vendor-base.ts`, CSV one row per product x release x customer.
 - C1 `/reports/customer-statement`: customer-facing print layout, one statement per customer (page
@@ -257,7 +260,7 @@ The system follows this entity relationship:
   C4 = the "End of vendor support" section of C1.
 - L3 `/reports/rollout` (`?package=`): rollout progress per package from `lpar_package_rollouts` (below);
   overdue = planned date passed, not installed; compliance from L2 when it is the LPAR's current package.
-- V1 `/reports/installed-base` (`?months=6|12|24&compare=1|3|12`): footprint per vendor (LPARs, customers,
+- V1 package footprint `/reports/installed-base` (`?months=6|12|24&compare=1|3|12`): footprint per vendor (LPARs, customers,
   products, releases, installs) at each month end from the package installed on each LPAR then (rollouts x
   package items; `buildInstalledBase()` in `src/lib/utils/installed-base.ts`). Changes outside packages are
   not in the trend (by design: updates go through packages). Deleted LPARs count until deleted.
@@ -268,7 +271,7 @@ The system follows this entity relationship:
   or only on TEST/DEV LPARs, marked when also in V3; plus active products installed nowhere in scope
   (with the number of active packages holding them). Logic in `src/lib/utils/low-footprint.ts`.
 - As-of date (`?asof=YYYY-MM-DD`, end of that day UTC; `scope.asOf`, null = today): `<ReportFilters asOf>` shows
-  the date field and banner on R1, R2, R3, R4, V2, V3, C5, L2, L4, V6, L1 and C1. Report queries read installs
+  the date field and banner on R1, R2, R3, R4, V2, V3, C5, L2, L4, V6, L1, C1 and Software by customer. Report queries read installs
   via `loadInstalls(lparIds, softwareIds, asOf)` (`src/lib/server/install-history.ts`: lpar_software today,
   else `installsAt()` replay), the LPAR's package then via `packagesAt()` (`rollouts.ts`), LPARs that existed
   then via `lparWhere` (created by then, active or deleted later), vendor levels released by then, and pass

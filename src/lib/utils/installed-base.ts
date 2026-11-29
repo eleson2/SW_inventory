@@ -1,9 +1,9 @@
-import { pushTo } from './collections.ts';
 /**
- * Report V1: installed base summary with trend. The footprint per vendor at the end of each
+ * Report V1: package footprint with trend. The footprint per vendor at the end of each
  * month, from the package every LPAR had installed then (lpar_package_rollouts) and that
  * package's items. Changes outside packages (rollbacks, one-off PTFs) are not in the trend.
  */
+import { pushTo } from './collections.ts';
 
 export interface BaseLpar {
 	id: string;

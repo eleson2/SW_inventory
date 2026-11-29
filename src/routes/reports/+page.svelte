@@ -8,7 +8,7 @@
 			title: 'Installed software',
 			reports: [
 				{ id: 'R1', name: 'Installed software', text: 'Products × LPARs, compared with each LPAR’s package', href: '/reports/installed' },
-				{ id: '', name: 'Software by customer', text: 'Per customer: software, version, number of LPARs', href: '/reports/software-by-customer' },
+				{ id: '', name: 'Software by customer', text: 'Per customer: every installed product and version/PTF level, with the LPARs running it', href: '/reports/software-by-customer' },
 				{ id: 'R3', name: 'Vendor installed base', text: 'Per product and release: LPARs, customers, share and PTF levels; per customer on request', href: '/reports/vendor-base' },
 				{ id: 'R2', name: 'Where used', text: 'One product or release: every LPAR running it', href: '/reports/where-used' },
 				{ id: 'R4', name: 'Version sprawl', text: 'Distinct releases and PTF levels per product', href: '/reports/version-sprawl' }
@@ -27,7 +27,7 @@
 		{
 			title: 'Vendors',
 			reports: [
-				{ id: 'V1', name: 'Installed base summary', text: 'Per vendor: LPARs, customers, products, releases and installs, with the trend from installed packages', href: '/reports/installed-base' },
+				{ id: 'V1', name: 'Package footprint', text: 'Per vendor: LPARs, customers, products, releases and installs as delivered by the installed packages, with the trend', href: '/reports/installed-base' },
 				{ id: 'V2', name: 'Low-footprint products', text: 'Products on few LPARs (limit you set) or only on test/dev, and products installed nowhere', href: '/reports/low-footprint' },
 				{ id: 'V3', name: 'Overlapping products', text: 'Products of the same category from different vendors, and the LPARs running them side by side', href: '/reports/overlap' },
 				{ id: 'V4', name: 'Quality record', text: 'Rollbacks per vendor and product in a chosen period', href: '/reports/quality' },

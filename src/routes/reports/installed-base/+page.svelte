@@ -56,7 +56,7 @@
 </script>
 
 <svelte:head>
-	<title>Installed base · Reports</title>
+	<title>Package footprint · Reports</title>
 	<style>
 		@media print {
 			@page { size: landscape; margin: 10mm; }
@@ -66,8 +66,8 @@
 
 <div class="space-y-4">
 	<PageHeader
-		title="Installed base summary"
-		description="Footprint per vendor at the end of each month, from the package installed on each LPAR"
+		title="Package footprint"
+		description="Footprint per vendor at the end of each month, from the package installed on each LPAR (changes outside packages are not counted; see Trends X4 for what is actually installed)"
 	>
 		{#snippet actions()}
 			<span class="print:hidden flex gap-2">

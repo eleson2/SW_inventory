@@ -236,6 +236,6 @@
 	<p class="text-xs text-muted-foreground">
 		Not historized, so today's values are used for every month: package contents, end-of-support dates (compared with each
 		month end), names, categories, LPAR customer and environment. The last point is today. Changes outside packages count
-		here (unlike the installed base summary V1).
+		here (unlike the package footprint V1).
 	</p>
 </div>

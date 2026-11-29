@@ -5,8 +5,8 @@ import { BASE_CSV_COLUMNS, baseRecords } from '#lib/utils/installed-base.ts';
 import { csvDownload, toCsv } from '#lib/utils/csv.ts';
 import { readBaseParams } from '../params.ts';
 
-/** CSV of the installed base: one row per month x vendor (plus "All vendors"). */
+/** CSV of the package footprint: one row per month x vendor (plus "All vendors"). */
 export const GET: RequestHandler = async ({ url }) => {
 	const base = await getInstalledBase(readScope(url), readBaseParams(url).months);
-	return csvDownload('installed-base', toCsv(BASE_CSV_COLUMNS, baseRecords(base)));
+	return csvDownload('package-footprint', toCsv(BASE_CSV_COLUMNS, baseRecords(base)));
 };
