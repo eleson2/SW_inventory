@@ -2,11 +2,8 @@ import type { RequestHandler } from './$types';
 import { cloneSoftware, clonePackage, cloneLpar, cloneCustomer, cloneVendor, getClonePreview } from '#lib/server/clone-utils.ts';
 import { z } from 'zod';
 import { isHttpError } from '@sveltejs/kit';
-import { can } from '#lib/utils/permissions.ts';
 import { requirePermission } from '#lib/server/permissions.ts';
 import { lparTarget, softwareTarget } from '#lib/server/scopes.ts';
-import { addEditor } from '#lib/server/editors.ts';
-import { db } from '#lib/server/db.ts';
 
 // Clone request schema
 const cloneRequestSchema = z.object({
@@ -32,15 +29,11 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 				break;
 
 			case 'package':
-				if (!can(locals.user, 'create_package')) {
-					return Response.json({ error: 'You are not allowed to create packages' }, { status: 403 });
-				}
+				requirePermission(locals, 'create_package');
 				if (!data.name || !data.code || !data.version) {
 					return Response.json({ error: 'Name, code, and version are required' }, { status: 400 });
 				}
-				result = await clonePackage(sourceId, data.name, data.code, data.version);
-				// The creator is the new package's editor and contact
-				await addEditor(db, 'package', result.id, locals.user!.id, true);
+				result = await clonePackage(sourceId, data.name, data.code, data.version, locals.user!.id);
 				break;
 
 			case 'lpar':

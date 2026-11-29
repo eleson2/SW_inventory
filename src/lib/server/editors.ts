@@ -7,7 +7,7 @@ import { fail, type RequestEvent } from '@sveltejs/kit';
 import type { Prisma } from '@prisma/client';
 import { db, createAuditLog } from '#lib/server/db.ts';
 import { requireAdmin } from '#lib/server/permissions.ts';
-import { can, type ScopeType } from '#lib/utils/permissions.ts';
+import { can, SCOPE_TYPES, type ScopeType } from '#lib/utils/permissions.ts';
 
 type Client = Prisma.TransactionClient | typeof db;
 
@@ -30,10 +30,16 @@ export interface EditorsData {
 
 /** The editors of one customer, vendor or package (contact first), plus what the admin form needs. */
 export async function loadEditors(scopeType: ScopeType, scopeId: string, viewer: App.Locals['user']): Promise<EditorsData> {
-	const rows = await db.user_roles.findMany({
-		where: { role: 'editor', scope_type: scopeType, scope_id: scopeId },
-		include: { user: { select: { username: true, display_name: true, active: true } } }
-	});
+	const canManage = can(viewer, 'manage_users');
+	const [rows, users] = await Promise.all([
+		db.user_roles.findMany({
+			where: { role: 'editor', scope_type: scopeType, scope_id: scopeId },
+			include: { user: { select: { username: true, display_name: true, active: true } } }
+		}),
+		canManage
+			? db.users.findMany({ where: { active: true }, select: { id: true, username: true, display_name: true }, orderBy: { display_name: 'asc' } })
+			: []
+	]);
 	const editors = rows
 		.map((r) => ({
 			id: r.id,
@@ -44,16 +50,7 @@ export async function loadEditors(scopeType: ScopeType, scopeId: string, viewer:
 			is_contact: r.is_contact
 		}))
 		.sort((a, b) => Number(b.is_contact) - Number(a.is_contact) || a.display_name.localeCompare(b.display_name));
-	const canManage = can(viewer, 'manage_users');
-	const candidates = canManage
-		? (
-				await db.users.findMany({
-					where: { active: true },
-					select: { id: true, username: true, display_name: true },
-					orderBy: { display_name: 'asc' }
-				})
-			).filter((u) => !editors.some((e) => e.user_id === u.id))
-		: [];
+	const candidates = users.filter((u) => !editors.some((e) => e.user_id === u.id));
 	return { editors, candidates, canManage };
 }
 
@@ -155,17 +152,18 @@ export async function loadResponsibilities(userId: string): Promise<Responsibili
 	const rows = await db.user_roles.findMany({ where: { user_id: userId, role: 'editor', scope_type: { not: null } } });
 	const ids = (type: ScopeType) => rows.filter((r) => r.scope_type === type).map((r) => r.scope_id!);
 	const select = { id: true, name: true } as const;
+	// Skip the lookup for scope types the user has no roles on (the usual case)
+	const named = <T>(list: string[], find: (ids: string[]) => Promise<T[]>) => (list.length ? find(list) : Promise.resolve([]));
 	const [customers, vendors, packages] = await Promise.all([
-		db.customers.findMany({ where: { id: { in: ids('customer') } }, select }),
-		db.vendors.findMany({ where: { id: { in: ids('vendor') } }, select }),
-		db.packages.findMany({ where: { id: { in: ids('package') } }, select: { id: true, name: true, version: true } })
+		named(ids('customer'), (i) => db.customers.findMany({ where: { id: { in: i } }, select })),
+		named(ids('vendor'), (i) => db.vendors.findMany({ where: { id: { in: i } }, select })),
+		named(ids('package'), (i) => db.packages.findMany({ where: { id: { in: i } }, select: { id: true, name: true, version: true } }))
 	]);
 	const names = new Map<string, string>([
 		...customers.map((c) => [c.id, c.name] as const),
 		...vendors.map((v) => [v.id, v.name] as const),
 		...packages.map((p) => [p.id, `${p.name} ${p.version}`] as const)
 	]);
-	const order: ScopeType[] = ['customer', 'vendor', 'package'];
 	return rows
 		.map((r) => ({
 			id: r.id,
@@ -174,5 +172,5 @@ export async function loadResponsibilities(userId: string): Promise<Responsibili
 			name: names.get(r.scope_id!) ?? null,
 			is_contact: r.is_contact
 		}))
-		.sort((a, b) => order.indexOf(a.scope_type) - order.indexOf(b.scope_type) || (a.name ?? '').localeCompare(b.name ?? ''));
+		.sort((a, b) => SCOPE_TYPES.indexOf(a.scope_type) - SCOPE_TYPES.indexOf(b.scope_type) || (a.name ?? '').localeCompare(b.name ?? ''));
 }

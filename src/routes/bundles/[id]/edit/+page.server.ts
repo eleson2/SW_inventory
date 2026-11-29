@@ -6,7 +6,7 @@ import { bundleUpdateSchema, type BundleType } from '#lib/schemas/bundle.ts';
 import { serverValidate } from '#lib/utils/superforms.ts';
 import { requirePermission } from '#lib/server/permissions.ts';
 import { bundleTarget } from '#lib/server/scopes.ts';
-import { can } from '#lib/utils/permissions.ts';
+import { filterAllowed } from '#lib/utils/permissions.ts';
 import {
 	saveBundle,
 	BundleValidationError,
@@ -48,7 +48,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	return {
 		form,
 		bundle,
-		vendors: vendors.filter((v) => v.id === bundle.vendor_id || can(user, 'edit_bundle', { vendor: v.id })),
+		vendors: filterAllowed(user, 'edit_bundle', 'vendor', vendors, (v) => v.id),
 		allSoftware
 	};
 };

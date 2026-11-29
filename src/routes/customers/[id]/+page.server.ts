@@ -18,10 +18,10 @@ const loadDetail = createDetailLoader({
 	}
 });
 
-export const load: PageServerLoad = async (event) => ({
-	customer: (await loadDetail(event)).customer,
-	editors: await loadEditors('customer', event.params.id, event.locals.user)
-});
+export const load: PageServerLoad = async (event) => {
+	const [detail, editors] = await Promise.all([loadDetail(event), loadEditors('customer', event.params.id, event.locals.user)]);
+	return { customer: detail.customer, editors };
+};
 
 export const actions: Actions = {
 	...editorActions('customer'),

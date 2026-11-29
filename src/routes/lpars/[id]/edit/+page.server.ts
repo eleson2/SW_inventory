@@ -7,7 +7,7 @@ import { lparWithSoftwareSchema } from '#lib/schemas/lpar.ts';
 import { serverValidate } from '#lib/utils/superforms.ts';
 import { requirePermission } from '#lib/server/permissions.ts';
 import { lparTarget } from '#lib/server/scopes.ts';
-import { can } from '#lib/utils/permissions.ts';
+import { filterAllowed } from '#lib/utils/permissions.ts';
 import { message, setError } from 'sveltekit-superforms';
 import { findVersionId, sameVersion } from '#lib/utils/version-parser.ts';
 
@@ -90,7 +90,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		form,
 		lpar,
 		// Moving the LPAR to another customer needs edit rights there too
-		customers: customers.filter((c) => c.id === lpar.customer_id || can(user, 'edit_lpar', { customer: c.id })),
+		customers: filterAllowed(user, 'edit_lpar', 'customer', customers, (c) => c.id),
 		packages,
 		allSoftware
 	};

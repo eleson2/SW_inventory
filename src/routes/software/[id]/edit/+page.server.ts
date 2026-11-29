@@ -5,7 +5,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { serverValidate } from '#lib/utils/superforms.ts';
 import { requirePermission } from '#lib/server/permissions.ts';
 import { softwareTarget } from '#lib/server/scopes.ts';
-import { can } from '#lib/utils/permissions.ts';
+import { filterAllowed } from '#lib/utils/permissions.ts';
 import { message, setError } from 'sveltekit-superforms';
 
 /**
@@ -69,7 +69,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		form,
 		software,
 		// Moving the product to another vendor needs edit rights there too
-		vendors: vendors.filter((v) => v.id === software.vendor_id || can(user, 'edit_software', { vendor: v.id })),
+		vendors: filterAllowed(user, 'edit_software', 'vendor', vendors, (v) => v.id),
 		categories
 	};
 };

@@ -15,7 +15,6 @@ const versionSchema = z.object({
 });
 
 export const load: PageServerLoad = async ({ params, locals }) => {
-	requirePermission(locals, 'edit_software', await softwareTarget(params.id));
 	const software = await db.software.findUnique({
 		where: { id: params.id },
 		include: {
@@ -33,6 +32,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	if (!software) {
 		throw error(404, 'Software not found');
 	}
+	requirePermission(locals, 'edit_software', { vendor: software.vendor_id });
 
 	return {
 		software

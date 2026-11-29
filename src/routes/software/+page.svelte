@@ -2,7 +2,7 @@
 	import type { PageData } from './$types';
 	import type { Software } from '#lib/types/index.ts';
 	import { goto } from '$app/navigation';
-	import { can, canAnywhere } from '#lib/utils/permissions.ts';
+	import { canAnywhere } from '#lib/utils/permissions.ts';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
 	import DataTable from '#lib/components/common/DataTable.svelte';

@@ -9,6 +9,7 @@
 	import Badge from '#lib/components/ui/Badge.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import type { EditorsData } from '#lib/server/editors.ts';
+	import type { ScopeType } from '#lib/utils/permissions.ts';
 
 	let {
 		editors,
@@ -16,19 +17,18 @@
 		form = null
 	}: {
 		editors: EditorsData;
-		/** "customer", "vendor" or "package" (for the explanation) */
-		what: string;
+		/** What the editors are of (for the explanation) */
+		what: ScopeType;
 		/** The page's ActionData; shows editor messages */
 		form?: Record<string, unknown> | null;
 	} = $props();
 
-	const meaning: Record<string, string> = {
+	const meaning: Record<ScopeType, string> = {
 		customer: 'the customer and its LPARs, including rollouts and deployments to them',
 		vendor: 'the vendor, its software, versions and bundles',
 		package: 'the package itself (rollouts and deployments are done by the editors of each LPAR’s customer)'
 	};
 
-	const keep = () => async ({ update }: { update: (opts?: { reset?: boolean }) => Promise<void> }) => update({ reset: true });
 	const selectClass = 'h-9 rounded-md border border-input bg-background px-2 text-sm';
 </script>
 
@@ -36,7 +36,7 @@
 	<div>
 		<h2 class="text-lg font-semibold">Editors</h2>
 		<p class="text-sm text-muted-foreground">
-			Can change {meaning[what] ?? `this ${what}`}. The contact is the person responsible. Administrators can change it too{what === 'customer' ? '; global editors can change the customer but not its LPARs' : ', and so can global editors'}.
+			Can change {meaning[what]}. The contact is the person responsible. Administrators can change it too{what === 'customer' ? '; global editors can change the customer but not its LPARs' : ', and so can global editors'}.
 		</p>
 	</div>
 
@@ -58,11 +58,11 @@
 					{#if !editor.active}<Badge variant="secondary">Inactive</Badge>{/if}
 					{#if editors.canManage}
 						<span class="ml-auto flex gap-2">
-							<form method="POST" action="?/setContact" use:enhance={keep}>
+							<form method="POST" action="?/setContact" use:enhance>
 								<input type="hidden" name="role_id" value={editor.is_contact ? '' : editor.id} />
 								<Button type="submit" variant="outline" size="sm">{editor.is_contact ? 'Not contact' : 'Make contact'}</Button>
 							</form>
-							<form method="POST" action="?/removeEditor" use:enhance={keep}>
+							<form method="POST" action="?/removeEditor" use:enhance>
 								<input type="hidden" name="role_id" value={editor.id} />
 								<Button type="submit" variant="outline" size="sm">Remove</Button>
 							</form>
@@ -75,7 +75,7 @@
 
 	{#if editors.canManage}
 		{#if editors.candidates.length > 0}
-			<form method="POST" action="?/addEditor" use:enhance={keep} class="flex flex-wrap items-center gap-3 border-t pt-3 text-sm">
+			<form method="POST" action="?/addEditor" use:enhance class="flex flex-wrap items-center gap-3 border-t pt-3 text-sm">
 				<select name="user_id" required class={selectClass} aria-label="User to add as editor">
 					<option value="">Add editor…</option>
 					{#each editors.candidates as user (user.id)}

@@ -4,6 +4,7 @@
  */
 import { db, createAuditLog } from './db';
 import { recordInstallChanges } from './install-history.ts';
+import { addEditor } from './editors.ts';
 
 /**
  * Clone a software product with optional version cloning
@@ -94,7 +95,8 @@ export async function clonePackage(
 	newName: string,
 	newCode: string,
 	newVersion: string,
-	userId?: string
+	/** The creator: becomes the package's editor and contact */
+	userId: string
 ) {
 	const source = await db.packages.findUnique({
 		where: { id: sourceId },
@@ -150,6 +152,7 @@ ${source.description || ''}`.trim(),
 			});
 		}
 
+		await addEditor(tx, 'package', newPackage.id, userId, true);
 		return newPackage;
 	});
 

@@ -31,10 +31,10 @@ const loadDetail = createDetailLoader({
 	}
 });
 
-export const load: PageServerLoad = async (event) => ({
-	vendor: (await loadDetail(event)).vendor,
-	editors: await loadEditors('vendor', event.params.id, event.locals.user)
-});
+export const load: PageServerLoad = async (event) => {
+	const [detail, editors] = await Promise.all([loadDetail(event), loadEditors('vendor', event.params.id, event.locals.user)]);
+	return { vendor: detail.vendor, editors };
+};
 
 export const actions: Actions = {
 	...editorActions('vendor'),

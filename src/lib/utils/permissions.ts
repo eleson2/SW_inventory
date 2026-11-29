@@ -2,19 +2,16 @@
  * Roles and permissions: what a user may do (role) and where (scope).
  *
  * A user holds role assignments (`user_roles`): a global one (no scope) applies everywhere, a
- * scoped one to one customer, vendor or package. Each role lists the actions it allows; pages
- * ask `can(user, action, target)` and never look at roles directly. The target says which
- * scopes the thing being changed belongs to (an LPAR: its customer; a rollout: the LPAR's
- * customer and the package), so a role on any of them counts.
+ * scoped one to one customer, vendor or package. A role lists the actions it allows globally; a
+ * scoped role allows the actions of its scope type (`ACTION_SCOPE`). Pages ask
+ * `can(user, action, target)` and never look at roles directly. The target says which scopes the
+ * thing being changed belongs to (an LPAR, or a rollout/deploy to it: its customer).
  *
  * Pure and shared by server and pages (pages use it only to hide what the server would refuse).
  */
 
 export const SCOPE_TYPES = ['customer', 'vendor', 'package'] as const;
 export type ScopeType = (typeof SCOPE_TYPES)[number];
-
-export const isScopeType = (value: unknown): value is ScopeType =>
-	typeof value === 'string' && (SCOPE_TYPES as readonly string[]).includes(value);
 
 /**
  * Everything the app checks, with the scope(s) its target carries:
@@ -46,14 +43,13 @@ interface RoleDefinition {
 	/** Label and description when held globally (user page checkboxes, badges) */
 	label: string;
 	description: string;
-	/** Where it can be assigned: null = global */
-	scopes: readonly (ScopeType | null)[];
+	/** What it allows when held globally */
 	actions: readonly Action[] | 'all';
-	/** Actions granted only when assigned to a scope, not when held globally */
-	scopedOnly?: readonly Action[];
+	/** Can also be assigned to one customer/vendor/package: then allows that scope type's actions */
+	scopable?: true;
 }
 
-/** The scope type a scoped role must be assigned to for the action (global-only actions: none). */
+/** What a role on one scope of this type allows (global-only actions: none). */
 const ACTION_SCOPE: Partial<Record<Action, ScopeType>> = {
 	edit_customer: 'customer',
 	edit_lpar: 'customer',
@@ -65,38 +61,31 @@ const ACTION_SCOPE: Partial<Record<Action, ScopeType>> = {
 	edit_package: 'package'
 };
 
-/** Changing an LPAR: only editors of its customer (and admins). */
-const LPAR_ACTIONS = ['edit_lpar', 'plan_rollout', 'deploy_package'] as const satisfies readonly Action[];
-
 export const ROLES = {
 	admin: {
 		label: 'Administrator',
 		description: 'can change everything, including users',
-		scopes: [null],
 		actions: 'all'
 	},
 	editor: {
 		label: 'Editor (everything)',
 		description:
 			'changes all customers, vendors, software, bundles and packages, but not LPARs (only editors of their customer) and not users. Editors of one customer, vendor or package are assigned on its page',
-		scopes: [null, 'customer', 'vendor', 'package'],
-		actions: ['edit_customer', 'edit_vendor', 'edit_software', 'edit_bundle', 'edit_package', ...LPAR_ACTIONS],
-		scopedOnly: LPAR_ACTIONS
+		// Globally not the LPAR actions (edit_lpar, plan_rollout, deploy_package): only customer editors
+		actions: ['edit_customer', 'edit_vendor', 'edit_software', 'edit_bundle', 'edit_package'],
+		scopable: true
 	},
 	package_creator: {
 		label: 'Can create packages',
 		description: 'new packages, also from bundles or by cloning; the creator becomes the package contact',
-		scopes: [null],
 		actions: ['create_package']
 	}
 } as const satisfies Record<string, RoleDefinition>;
 
 export type RoleName = keyof typeof ROLES;
 
-export const ROLE_NAMES = Object.keys(ROLES) as RoleName[];
-
-/** Roles that can be held globally (the checkboxes on the user page). */
-export const GLOBAL_ROLES = ROLE_NAMES.filter((r) => (ROLES[r].scopes as readonly (ScopeType | null)[]).includes(null));
+/** Every role can be held globally (the checkboxes on the user page). */
+export const GLOBAL_ROLES = Object.keys(ROLES) as RoleName[];
 
 export const isRoleName = (value: unknown): value is RoleName =>
 	typeof value === 'string' && Object.hasOwn(ROLES, value);
@@ -117,8 +106,7 @@ export type Target = Partial<Record<ScopeType, string | null | undefined>>;
 const allows = (a: RoleAssignment, action: Action) => {
 	if (!isRoleName(a.role)) return false; // unknown (e.g. removed) roles grant nothing
 	const role: RoleDefinition = ROLES[a.role];
-	if (a.scope_type === null && role.scopedOnly?.includes(action)) return false;
-	if (a.scope_type !== null && ACTION_SCOPE[action] !== a.scope_type) return false; // e.g. a package editor cannot deploy
+	if (a.scope_type !== null) return !!role.scopable && ACTION_SCOPE[action] === a.scope_type; // e.g. a package editor cannot deploy
 	return role.actions === 'all' || role.actions.includes(action);
 };
 

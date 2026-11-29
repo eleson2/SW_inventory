@@ -18,6 +18,8 @@
  *   in the install history and audit log.
  */
 import { existsSync, readFileSync } from 'node:fs';
+import type { Prisma } from '@prisma/client';
+import type { HistorySource } from '../src/lib/utils/install-history.ts';
 
 if (!process.argv.includes('--replace')) {
 	console.error('This replaces ALL data in the database in DATABASE_URL. Run: npm run db:demo -- --replace');
@@ -282,10 +284,10 @@ const DEPLOY_DATE_OVERRIDES: Record<string, string> = { BMWP2: '2026-11-16' };
 // ---------------------------------------------------------------- build
 
 /** All writes go through one transaction (one commit instead of thousands: SQLite syncs per commit) */
-type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
-let q: Tx = db;
+// Set only inside the transaction, so a write outside it fails instead of going around it
+let q: Prisma.TransactionClient;
 
-const ids = { vendor: {} as Record<string, string>, sw: {} as Record<string, string>, user: {} as Record<string, string>, cat: {} as Record<string, string> };
+const ids = { vendor: {} as Record<string, string>, customer: {} as Record<string, string>, sw: {} as Record<string, string>, user: {} as Record<string, string>, cat: {} as Record<string, string> };
 const audit = (entity_type: string, entity_id: string, action: string, changes: object, timestamp: Date, user?: string) =>
 	q.audit_log.create({ data: { entity_type, entity_id, action, changes, timestamp, user_id: user ? ids.user[user] : null } });
 
@@ -431,7 +433,7 @@ async function build() {
 	const lpars: { id: string; code: string; env: Env; customer: CustomerSpec; ci: number }[] = [];
 	for (const [ci, c] of CUSTOMERS.entries()) {
 		const customer = await q.customers.create({ data: { code: c.code, name: c.name, description: c.description, created_at: day('2026-01-12') } });
-		(c as CustomerSpec & { id?: string }).id = customer.id;
+		ids.customer[c.code] = customer.id;
 		for (const [code, env] of c.lpars) {
 			const row = await q.lpars.create({
 				data: {
@@ -442,13 +444,13 @@ async function build() {
 			lpars.push({ id: row.id, code, env, customer: c, ci });
 		}
 	}
-	const customerId = (c: CustomerSpec) => (c as CustomerSpec & { id: string }).id;
+	const lparByCode = new Map(lpars.map((l) => [l.code, l]));
 
 	// Editors and roles
 	const role = (user: string, roleName: string, scope_type: string | null = null, scope_id: string | null = null, is_contact = false) =>
 		q.user_roles.create({ data: { user_id: ids.user[user], role: roleName, scope_type, scope_id, is_contact, created_at: day('2026-03-02') } });
-	for (const c of CUSTOMERS) await role(c.contact, 'editor', 'customer', customerId(c), true);
-	await role('erik', 'editor', 'customer', customerId(CUSTOMERS[0])); // second editor of Audi
+	for (const c of CUSTOMERS) await role(c.contact, 'editor', 'customer', ids.customer[c.code], true);
+	await role('erik', 'editor', 'customer', ids.customer[CUSTOMERS[0].code]); // second editor of Audi
 	await role('olle', 'editor', 'vendor', ids.vendor.IBM, true);
 	await role('maja', 'editor', 'vendor', ids.vendor.BROADCOM, true);
 	await role('maja', 'editor', 'vendor', ids.vendor.BMC, true);
@@ -459,7 +461,7 @@ async function build() {
 	type Row = Awaited<ReturnType<typeof db.lpar_software.create>>;
 	const installs = new Map<string, Row>();
 	interface Change { lpar: string; p: Product; to: VersionRef | null; rollback?: boolean; reason?: string }
-	async function apply(list: Change[], when: Date, source: string, packageId: string | null, user: string | null) {
+	async function apply(list: Change[], when: Date, source: HistorySource, packageId: string | null, user: string | null) {
 		const changes: InstallChange[] = [];
 		for (const c of list) {
 			const key = `${c.lpar}|${c.p.key}`;
@@ -485,7 +487,7 @@ async function build() {
 			}
 			changes.push({ lpar_id: c.lpar, software_id: ids.sw[c.p.key], before, to, at: when, rollback: c.rollback, reason: c.reason ?? null });
 		}
-		await runWithUser(user ? ids.user[user] : null, () => recordInstallChanges(q as never, changes, source as never, packageId));
+		await runWithUser(user ? ids.user[user] : null, () => recordInstallChanges(q, changes, source, packageId));
 		return changes;
 	}
 
@@ -516,7 +518,7 @@ async function build() {
 		installedAt[key].set(l.id, when);
 	}
 	const rollback = async (code: string, p: Product, to: VersionRef, date: string, reason: string, user: string) => {
-		const l = lpars.find((x) => x.code === code)!;
+		const l = lparByCode.get(code)!;
 		const before = installs.get(`${l.id}|${p.key}`)!;
 		const when = at(date, 15);
 		await apply([{ lpar: l.id, p, to, rollback: true, reason }], when, 'rollback', null, user);
@@ -541,7 +543,7 @@ async function build() {
 		await apply(list, at(addDays('2026-09-14', l.ci % 5), 10), 'lpar_edit', null, l.customer.contact);
 	}
 	{
-		const l = lpars.find((x) => x.code === 'AUDT1')!;
+		const l = lparByCode.get('AUDT1')!;
 		await apply([{ lpar: l.id, p: P['om-cics'], to: await ver(P['om-cics'], 'V6R1M0', 2), reason: 'Needs the CICS 6.2 monitoring fix before 2026.Q4' }],
 			at('2026-10-20', 11), 'lpar_edit', null, 'anna');
 	}
@@ -598,7 +600,7 @@ async function build() {
 	// ------------------------------------------------------------ LPAR sets
 	const set = async (name: string, description: string, codes: string[]) =>
 		q.lpar_sets.create({
-			data: { name, description, members: { create: codes.map((code) => ({ lpar_id: lpars.find((l) => l.code === code)!.id })) } }
+			data: { name, description, members: { create: codes.map((code) => ({ lpar_id: lparByCode.get(code)!.id })) } }
 		});
 	await set('Q4 pilot', 'Test LPARs that take a new package first', ['BMWT1', 'TOYT1', 'VOLT1', 'RENT1']);
 	await set('German production', 'Production LPARs of the German customers', ['AUDP1', 'BMWP1', 'BMWP2', 'MBZP1', 'MBZP2']);

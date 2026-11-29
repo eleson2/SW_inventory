@@ -1,9 +1,8 @@
 import type { PageServerLoad, Actions } from './$types';
 import { calculateCompatibilityScore } from '#lib/services/package-service.ts';
-import { db } from '#lib/server/db.ts';
+import { db, createAuditLog } from '#lib/server/db.ts';
 import { requirePermission } from '#lib/server/permissions.ts';
 import { lparTarget } from '#lib/server/scopes.ts';
-import { currentUserId } from '#lib/server/request-context.ts';
 import { recordInstallChanges } from '#lib/server/install-history.ts';
 import { transactionTimeouts } from '#lib/server/db-dialect.ts';
 import { error, fail, redirect } from '@sveltejs/kit';
@@ -92,18 +91,7 @@ export const actions: Actions = {
 				where: { id: params.id }
 			});
 
-			await db.audit_log.create({
-				data: {
-					entity_type: 'lpar',
-					entity_id: params.id,
-					action: 'delete',
-					user_id: currentUserId(),
-					changes: {
-						...lpar,
-						permanently_deleted: true
-					}
-				}
-			});
+			await createAuditLog('lpar', params.id, 'delete', { ...lpar, permanently_deleted: true });
 		} catch (err) {
 			console.error('Error deleting LPAR:', err);
 			return fail(500, { error: 'Failed to delete LPAR' });
@@ -210,21 +198,13 @@ export const actions: Actions = {
 			}, transactionTimeouts());
 
 			// Create audit log
-			await db.audit_log.create({
-				data: {
-					entity_type: 'lpar_software',
-					entity_id: lparId,
-					action: 'rollback',
-					user_id: currentUserId(),
-					changes: {
-						software_id: softwareId,
-						from_version: currentVersion,
-						from_ptf: currentPtfLevel,
-						to_version: targetVersion.version,
-						to_ptf: targetVersion.ptf_level,
-						reason
-					}
-				}
+			await createAuditLog('lpar_software', lparId, 'rollback', {
+				software_id: softwareId,
+				from_version: currentVersion,
+				from_ptf: currentPtfLevel,
+				to_version: targetVersion.version,
+				to_ptf: targetVersion.ptf_level,
+				reason
 			});
 
 			return {
