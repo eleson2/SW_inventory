@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isoDate } from '#lib/utils/date-format.ts';
 	import type { PageData } from './$types';
 	import { page } from '$app/state';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
@@ -13,7 +14,7 @@
 	const flagged = $derived(rows.filter((r) => r.flagged).length);
 	const exportUrl = $derived(`/reports/open-rollbacks/export${page.url.search}`);
 
-	const fmtDate = (d: Date | null) => (d ? new Date(d).toISOString().slice(0, 10) : 'unknown');
+	const fmtDate = (d: Date | null) => (d ? isoDate(d) : 'unknown');
 	const level = (v: string | null, p: string | null) => [v, p].filter(Boolean).join(' ') || '?';
 </script>
 

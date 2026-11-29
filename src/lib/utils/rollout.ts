@@ -4,6 +4,8 @@
  *
  *   initiated -> planned -> installed -> superseded      (or cancelled before installing)
  */
+import { byText, pushTo } from './collections.ts';
+import { isoDate } from './date-format.ts';
 
 export const ROLLOUT_STAGES = ['initiated', 'planned', 'installed', 'superseded', 'cancelled'] as const;
 export type RolloutStage = (typeof ROLLOUT_STAGES)[number];
@@ -74,7 +76,6 @@ export interface RolloutGroup {
 	rows: RolloutRow[];
 }
 
-const byText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
 const ORDER: Record<RolloutStage, number> = { planned: 0, initiated: 1, installed: 2, superseded: 3, cancelled: 4 };
 
 /** L3: rollouts grouped per package (newest package first), rows by stage then date. */
@@ -148,7 +149,6 @@ export const ROLLOUT_CSV_COLUMNS = [
 	'notes'
 ] as const;
 
-const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : '');
 
 export function rolloutRecords(groups: RolloutGroup[]): Record<(typeof ROLLOUT_CSV_COLUMNS)[number], string>[] {
 	return groups.flatMap((g) =>
@@ -159,11 +159,11 @@ export function rolloutRecords(groups: RolloutGroup[]): Record<(typeof ROLLOUT_C
 			customer_code: r.lpar.customer.code,
 			lpar: r.lpar.code,
 			stage: r.stage,
-			planned_date: day(r.planned_date),
+			planned_date: isoDate(r.planned_date),
 			overdue: r.overdue ? 'yes' : '',
-			installed_at: day(r.installed_at),
-			superseded_at: day(r.superseded_at),
-			cancelled_at: day(r.cancelled_at),
+			installed_at: isoDate(r.installed_at),
+			superseded_at: isoDate(r.superseded_at),
+			cancelled_at: isoDate(r.cancelled_at),
 			compliance_pct: r.compliance === null ? '' : String(Math.round(r.compliance * 100)),
 			notes: r.notes ?? ''
 		}))
@@ -203,7 +203,7 @@ export function packageHistoryFromAudit(entries: LparAuditEntry[]): PackagePerio
 	const events = new Map<string, { packageId: string; at: Date }[]>();
 	const add = (lparId: string, packageId: string | null, at: Date) => {
 		if (!packageId || Number.isNaN(at.getTime())) return;
-		events.set(lparId, [...(events.get(lparId) ?? []), { packageId, at }]);
+		pushTo(events, lparId, { packageId, at });
 	};
 	for (const e of entries) {
 		const c = asRecord(e.changes);

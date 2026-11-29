@@ -2,7 +2,8 @@
  * Installed software matrix (report R1): products x LPARs, each cell compared with the
  * LPAR's assigned package. Pure functions; the database query is in #lib/server/reports.ts.
  */
-import { comparePtfLevels, compareVersions, equivalentVersion } from './version-parser.ts';
+import { comparePtfLevels, compareVersions, isRelease } from './version-parser.ts';
+import { byText } from './collections.ts';
 
 export type MatrixStatus =
 	| 'match' // installed = package
@@ -11,6 +12,16 @@ export type MatrixStatus =
 	| 'not_in_package' // installed, LPAR has a package without this product
 	| 'missing' // in the LPAR's package, not installed
 	| 'no_package'; // installed, LPAR has no package (nothing to compare with)
+
+/** How the internal reports show a status (R1 cells, where used, compliance columns); C1 has customer wording */
+export const MATRIX_STATUS_STYLE: Record<MatrixStatus, { cls: string; mark: string; text: string }> = {
+	match: { cls: '', mark: '', text: 'Matches the package' },
+	behind: { cls: 'bg-amber-100 text-amber-900', mark: '▼', text: 'Behind the package' },
+	ahead: { cls: 'bg-blue-100 text-blue-900', mark: '▲', text: 'Ahead of the package' },
+	not_in_package: { cls: 'bg-gray-100 text-gray-600', mark: '✚', text: 'Installed, not in the package' },
+	missing: { cls: 'bg-red-100 text-red-800', mark: '⊘', text: 'In the package, not installed' },
+	no_package: { cls: '', mark: '', text: 'LPAR has no package' }
+};
 
 export interface MatrixCustomer {
 	id: string;
@@ -82,9 +93,7 @@ export function compareWithPackage(
 	installed: { version: string; ptf_level: string | null },
 	expected: { version: string; vendor_version?: string | null; ptf_level: string | null }
 ): 'match' | 'behind' | 'ahead' {
-	const sameRelease =
-		equivalentVersion(installed.version, expected.version) ||
-		(!!expected.vendor_version && equivalentVersion(installed.version, expected.vendor_version));
+	const sameRelease = isRelease(expected, installed.version);
 	let cmp: number;
 	if (sameRelease) {
 		const a = installed.ptf_level?.trim().toUpperCase() || null;
@@ -98,7 +107,6 @@ export function compareWithPackage(
 	return cmp === 0 ? 'match' : cmp < 0 ? 'behind' : 'ahead';
 }
 
-const byText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
 
 export function buildInstalledMatrix(input: {
 	lpars: MatrixLpar[];
@@ -223,4 +231,3 @@ export function matrixRecords(matrix: InstalledMatrix): Record<(typeof MATRIX_CS
 	return out;
 }
 
-export { toCsv } from './csv.ts';

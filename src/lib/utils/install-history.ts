@@ -3,6 +3,7 @@
  * #lib/server/install-history.ts; replaying events up to a date gives what each LPAR had then.
  */
 import { compareVersions } from './version-parser.ts';
+import { pushTo } from './collections.ts';
 
 export const HISTORY_EVENTS = ['install', 'upgrade', 'downgrade', 'ptf', 'rollback', 'remove'] as const;
 export type HistoryEvent = (typeof HISTORY_EVENTS)[number];
@@ -225,7 +226,7 @@ export function installsAt(events: HistoryRow[], at: Date): InstallAt[] {
 	for (const e of [...events].sort(byTime)) {
 		if (e.occurred_at > at) continue;
 		const key = pairKey(e.lpar_id, e.software_id);
-		byPair.set(key, [...(byPair.get(key) ?? []), e]);
+		pushTo(byPair, key, e);
 	}
 	const result: InstallAt[] = [];
 	for (const list of byPair.values()) {

@@ -133,8 +133,8 @@ refuses to start without them).
   global (all customers/vendors/software/bundles/packages, but not users, creating/deleting customers and
   vendors, categories, bulk import, and **not LPARs**); `package_creator` = `create_package` (the creator
   becomes the package's editor + contact). **Only editors of the LPAR's customer and admins change an LPAR**
-  (edit, rollback, deploy, rollout: `LPAR_ACTIONS` are `scopedOnly`; `ACTION_SCOPE` ties each action to the
-  scope type a scoped role must be on). Deactivating a customer with active LPARs needs that right too.
+  (edit, rollback, deploy, rollout: a role's `actions` are what it allows globally, and the global editor's
+  leave them out; a scoped role (`scopable`) allows the actions whose `ACTION_SCOPE` is its scope type). Deactivating a customer with active LPARs needs that right too.
   **Check rights only with `can(user, action, target)`** (target = the scopes the thing belongs to:
   `{ customer }` for an LPAR and for rollouts/deploys per LPAR, `{ vendor }` for software/bundles). Server: `requirePermission(locals, action, target)` / `requireAdmin` in
   `src/lib/server/permissions.ts` (403); targets from ids via `src/lib/server/scopes.ts` (`lparTarget`,
@@ -285,8 +285,10 @@ The system follows this entity relationship:
   sprawl (R4 rules) at each month end, each point = `getInstalledMatrix()` as of that date (`getTrends()`); months
   before the history started are shaded. Logic in `src/lib/utils/trends.ts`, charts `TrendLine` / `CurrencyBars`
   in `src/lib/components/reports/`. Unlike V1 it includes rollbacks and changes outside packages.
-- Report-specific URL params survive Apply via `<ReportFilters keep={['since']}>`. CSV via
-  `toCsv()` / `csvDownload()` in `src/lib/utils/csv.ts`.
+- Apply on `<ReportFilters>` keeps every URL param it does not own (`since`, `group`, ...); Reset drops all.
+  CSV via `toCsv()` / `csvDownload()` in `src/lib/utils/csv.ts`. Shared report helpers: `byText` / `pushTo`
+  (`collections.ts`), `isoDate` (`date-format.ts`), `isRelease` (`version-parser.ts`), `MATRIX_STATUS_STYLE`
+  (`installed-matrix.ts`: R1 colours and marks, also on R2 and L2).
 - End of support is per release: setting it (Add version page, bundle CSV `end_of_support` column)
   updates every PTF level of that release, and new PTF levels inherit it.
 - `createAuditLog(..., userId, tx)` inside `db.$transaction`: on the main connection it waits for
@@ -299,7 +301,7 @@ The system follows this entity relationship:
 - Plan/date/cancel on `/packages/[id]/rollout`. `markInstalled(tx, lparIds, packageId)` runs inside the
   deploy transaction and when an LPAR's package is set on the LPAR new/edit pages: no plan needed,
   and the LPAR's previously installed package becomes superseded.
-- `backfillRollouts()` (called by the pages that show rollouts) records every LPAR's current package
+- `backfillRollouts()` (once per server process via `ensureRollouts()`, from the pages that show rollouts) records every LPAR's current package
   as installed when it has no rollout yet, so existing data needs no migration step.
   It also runs `importAuditHistory()`: earlier packages found in the audit log (deployments, LPAR edits)
   become superseded rollouts (`packageHistoryFromAudit()`), so L3 and V1 have history from before LCM.
@@ -313,7 +315,8 @@ The system follows this entity relationship:
   No-op changes are skipped; an event is never dated before the pair's last event.
 - Installs from before D2 are rebuilt (`reconstructed = true`, shown with `*`) from install date, previous
   version, rollback state and audit-log rollbacks (`reconstructEvents()`): on their first change, or by
-  `backfillInstallHistory()` (called by pages that show history). Read-only; no editing of history yet.
+  `backfillInstallHistory()` (once per server process via `ensureInstallHistory()`: later writes record their own
+  history; data:push restarts the server, a local db:seed with the dev server running needs a restart). Read-only; no editing of history yet.
 - `stateAt(events, date)` (`src/lib/utils/install-history.ts`) replays what each LPAR had at a date; the
   integration test checks that replaying to now equals `lpar_software`. Page: `/lpars/[id]/history`.
 

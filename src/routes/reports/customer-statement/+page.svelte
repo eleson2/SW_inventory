@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isoDate } from '#lib/utils/date-format.ts';
 	import type { PageData } from './$types';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -25,8 +26,7 @@
 	};
 
 	const today = new Date().toISOString().slice(0, 10);
-	const asOf = $derived(data.scope.asOf ? new Date(data.scope.asOf).toISOString().slice(0, 10) : null);
-	const fmtDate = (d: Date | string | null) => (d ? new Date(d).toISOString().slice(0, 10) : '');
+	const asOf = $derived(data.scope.asOf ? isoDate(data.scope.asOf) : null);
 	const ver = (v: { version: string; ptf_level: string | null } | null) =>
 		v ? [v.version, v.ptf_level].filter(Boolean).join(' ') : '';
 
@@ -89,7 +89,7 @@
 		</PageHeader>
 
 		<Card class="p-4">
-			<ReportFilters asOf options={data.options} scope={data.scope} keep={['since']} />
+			<ReportFilters asOf options={data.options} scope={data.scope} />
 		</Card>
 
 		<div class="flex flex-wrap items-end gap-2 text-sm">
@@ -175,7 +175,7 @@
 										{#if cell.installed}
 											<td class="py-1 pr-3">{cell.installed.version}</td>
 											<td class="py-1 pr-3">{cell.installed.ptf_level ?? ''}</td>
-											<td class="py-1 pr-3">{fmtDate(cell.installed.installed_date)}</td>
+											<td class="py-1 pr-3">{isoDate(cell.installed.installed_date)}</td>
 										{:else}
 											<td class="py-1 pr-3 text-muted-foreground" colspan="3">not installed</td>
 										{/if}
@@ -219,7 +219,7 @@
 									<td class="py-1 pr-3">{e.product}</td>
 									<td class="py-1 pr-3">{e.release}</td>
 									<td class="py-1 pr-3 font-medium {e.past ? 'text-red-800' : 'text-amber-800'}">
-										{fmtDate(e.endOfSupport)}{e.past ? ' (ended)' : ''}
+										{isoDate(e.endOfSupport)}{e.past ? ' (ended)' : ''}
 									</td>
 									<td class="py-1 pr-3">{e.codes.join(', ')}</td>
 									<td class="py-1">{e.newerRelease ?? ''}</td>
@@ -244,7 +244,7 @@
 								{@const now = ver(c)}
 								{@const before = ver({ version: c.previous_version ?? '', ptf_level: c.previous_ptf_level })}
 								<tr class="border-t">
-									<td class="py-1 pr-3">{fmtDate(c.date)}</td>
+									<td class="py-1 pr-3">{isoDate(c.date)}</td>
 									<td class="py-1 pr-3">{lparCode(c.lpar_id)}</td>
 									<td class="py-1 pr-3">{softwareName(c.software_id)}</td>
 									<td class="py-1">

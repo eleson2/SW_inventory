@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isoDate } from '#lib/utils/date-format.ts';
 	import type { PageData } from './$types';
 	import { page } from '$app/state';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
@@ -18,7 +19,6 @@
 		stale: 'bg-red-100 text-red-800',
 		below: 'bg-red-200 text-red-900'
 	};
-	const fmtDate = (d: Date) => new Date(d).toISOString().slice(0, 10);
 	const matrixUrl = (lpar: { id: string; customer: { id: string } }) =>
 		`/reports/installed?customer=${lpar.customer.id}&lpar=${lpar.id}`;
 </script>
@@ -60,7 +60,7 @@
 				<div class="rounded-md border p-4 {v.staleLpars > 0 ? 'border-red-300 bg-red-50 text-red-900' : ''}">
 					<div class="text-xs">{v.name}: LPARs over {LEVEL_STALE_MONTHS} months behind</div>
 					<div class="text-2xl font-semibold tabular-nums">{v.staleLpars}</div>
-					<div class="text-xs opacity-75">newest level {v.latest.code} ({fmtDate(v.latest.release_date)})</div>
+					<div class="text-xs opacity-75">newest level {v.latest.code} ({isoDate(v.latest.release_date)})</div>
 				</div>
 			{/each}
 		</div>

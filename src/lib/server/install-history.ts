@@ -141,6 +141,37 @@ export async function backfillInstallHistory(): Promise<number> {
 	return (await writeReconstructed(db, missing)).size;
 }
 
+/** The history columns the reports replay (HistoryRow): not id, user or created_at */
+export const HISTORY_ROW_SELECT = {
+	lpar_id: true,
+	software_id: true,
+	event: true,
+	from_version: true,
+	from_ptf_level: true,
+	to_version: true,
+	to_ptf_level: true,
+	occurred_at: true,
+	source: true,
+	package_id: true,
+	reason: true,
+	reconstructed: true
+} as const;
+
+let installHistoryBackfill: Promise<number> | null = null;
+
+/**
+ * `backfillInstallHistory()` once per process, for the pages that read history. Installs written
+ * later always get their history (recordInstallChanges); a data import restarts the server.
+ * Concurrent callers share the one run; after a failure the next call tries again.
+ */
+export function ensureInstallHistory(): Promise<number> {
+	installHistoryBackfill ??= backfillInstallHistory().catch((e: unknown) => {
+		installHistoryBackfill = null;
+		throw e;
+	});
+	return installHistoryBackfill;
+}
+
 /**
  * Installs on these LPARs (optionally only these products): the current state, or as of a date
  * replayed from the history. Same shape either way, so reports need not care.
@@ -162,7 +193,7 @@ export async function loadInstalls(lparIds: string[], softwareIds: string[] | nu
 			}
 		});
 	}
-	await backfillInstallHistory();
-	const events = await db.lpar_software_history.findMany({ where: { ...where, occurred_at: { lte: asOf } } });
+	await ensureInstallHistory();
+	const events = await db.lpar_software_history.findMany({ where: { ...where, occurred_at: { lte: asOf } }, select: HISTORY_ROW_SELECT });
 	return installsAt(events, asOf);
 }

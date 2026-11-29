@@ -1,11 +1,12 @@
 <script lang="ts">
+	import { isoDate } from '#lib/utils/date-format.ts';
 	import type { PageData } from './$types';
 	import { page } from '$app/state';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import ReportFilters from '#lib/components/reports/ReportFilters.svelte';
-	import type { MatrixCell, MatrixStatus } from '#lib/utils/installed-matrix.ts';
+	import { MATRIX_STATUS_STYLE, type MatrixCell, type MatrixStatus } from '#lib/utils/installed-matrix.ts';
 
 	let { data }: { data: PageData } = $props();
 
@@ -42,23 +43,15 @@
 	});
 	const exportUrl = $derived(`/reports/installed/export${page.url.search}`);
 
-	const STATUS: Record<MatrixStatus, { cls: string; mark: string; text: string }> = {
-		match: { cls: '', mark: '', text: 'Matches the package' },
-		behind: { cls: 'bg-amber-100 text-amber-900', mark: '▼', text: 'Behind the package' },
-		ahead: { cls: 'bg-blue-100 text-blue-900', mark: '▲', text: 'Ahead of the package' },
-		not_in_package: { cls: 'bg-gray-100 text-gray-600', mark: '✚', text: 'Installed, not in the package' },
-		missing: { cls: 'bg-red-100 text-red-800', mark: '⊘', text: 'In the package, not installed' },
-		no_package: { cls: '', mark: '', text: 'LPAR has no package' }
-	};
+	const STATUS = MATRIX_STATUS_STYLE;
 	const LEGEND: MatrixStatus[] = ['behind', 'ahead', 'not_in_package', 'missing'];
 
-	const fmtDate = (d: Date | null) => (d ? new Date(d).toISOString().slice(0, 10) : '');
 	const ver = (v: { version: string; ptf_level: string | null } | null) =>
 		v ? [v.version, v.ptf_level].filter(Boolean).join(' ') : '';
 
 	function tooltip(cell: MatrixCell) {
 		const lines = [STATUS[cell.status].text];
-		if (cell.installed) lines.push(`Installed: ${ver(cell.installed)} (${fmtDate(cell.installed.installed_date)})`);
+		if (cell.installed) lines.push(`Installed: ${ver(cell.installed)} (${isoDate(cell.installed.installed_date)})`);
 		if (cell.expected) lines.push(`Package: ${ver(cell.expected)}`);
 		if (cell.installed?.rolled_back) lines.push(`Rolled back: ${cell.installed.rollback_reason ?? 'no reason given'}`);
 		return lines.join('\n');

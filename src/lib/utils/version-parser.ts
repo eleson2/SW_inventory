@@ -165,6 +165,10 @@ export function equivalentVersion(a: string, b: string): boolean {
 	return /\d/.test(a) && /\d/.test(b) && compareVersions(a, b) === 0;
 }
 
+/** Is `version` this release, in the inventory's or the vendor's own notation ("6.1" = V6R1M0)? */
+export const isRelease = (release: { version: string; vendor_version?: string | null }, version: string): boolean =>
+	equivalentVersion(release.version, version) || (!!release.vendor_version && equivalentVersion(release.vendor_version, version));
+
 const versionParts = (v: string) =>
 	v
 		.split(/[.VvRrMm]/)

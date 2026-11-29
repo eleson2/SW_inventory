@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isoDate } from '#lib/utils/date-format.ts';
 	import type { PageData } from './$types';
 	import { page } from '$app/state';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
@@ -43,7 +44,6 @@
 	};
 	const TILES: EosStatus[] = ['past', 'soon', 'later', 'unknown'];
 
-	const fmtDate = (d: Date | null) => (d ? new Date(d).toISOString().slice(0, 10) : '');
 	function remaining(months: number | null) {
 		if (months === null) return '';
 		if (months < 0) return `ended ${-months} month${months === -1 ? '' : 's'} ago`;
@@ -149,7 +149,7 @@
 							<td class="px-3 py-1.5 whitespace-nowrap">{row.release}</td>
 							<td class="px-3 py-1.5 whitespace-nowrap">
 								{#if row.endOfSupport}
-									<span class="font-semibold tabular-nums">{fmtDate(row.endOfSupport)}</span>
+									<span class="font-semibold tabular-nums">{isoDate(row.endOfSupport)}</span>
 									<span class="ml-1 rounded px-1.5 text-xs {STATUS[row.status].badge}">{STATUS[row.status].label.toLowerCase()}</span>
 								{:else}
 									<span class="text-muted-foreground">no date</span>

@@ -28,8 +28,8 @@ import {
 import { lparWhere, softwareWhere, type ReportScope } from './report-scope.ts';
 import { buildCompliance } from '#lib/utils/package-compliance.ts';
 import { buildRolloutReport, type RolloutGroup } from '#lib/utils/rollout.ts';
-import { backfillRollouts, packagesAt } from './rollouts.ts';
-import { backfillInstallHistory, loadInstalls } from './install-history.ts';
+import { ensureRollouts, packagesAt } from './rollouts.ts';
+import { ensureInstallHistory, HISTORY_ROW_SELECT, loadInstalls } from './install-history.ts';
 import { buildInstalledBase, monthPoints, type BaseItem, type InstalledBase } from '#lib/utils/installed-base.ts';
 import { buildOverlap, type OverlapReport } from '#lib/utils/overlap.ts';
 import { buildLowFootprint, type LowFootprint } from '#lib/utils/low-footprint.ts';
@@ -291,7 +291,7 @@ export async function getStatementChanges(
 	since: Date,
 	until: Date | null = null
 ): Promise<StatementChange[]> {
-	await backfillInstallHistory();
+	await ensureInstallHistory();
 	const events = await db.lpar_software_history.findMany({
 		where: {
 			lpar_id: { in: lparIds },
@@ -536,7 +536,7 @@ export async function getOpenRollbacks(scope: ReportScope): Promise<OpenRollback
 /** Report L3: rollout progress per package for the LPARs in scope (optionally some packages). */
 export async function getRolloutProgress(scope: ReportScope, packageIds: string[] = []): Promise<RolloutGroup[]> {
 	scope = { ...scope, asOf: null }; // about today or a period, not one past state
-	await backfillRollouts();
+	await ensureRollouts();
 	const lpars = await db.lpars.findMany({
 		where: lparWhere(scope),
 		select: { id: true, code: true, name: true, customers: { select: { id: true, code: true, name: true } } }
@@ -565,7 +565,7 @@ export async function getRolloutProgress(scope: ReportScope, packageIds: string[
 /** Report V1: footprint per vendor at the end of each of the last `months` months, from installed packages. */
 export async function getInstalledBase(scope: ReportScope, months: number, today = new Date()): Promise<InstalledBase> {
 	scope = { ...scope, asOf: null }; // about today or a period, not one past state
-	await backfillRollouts();
+	await ensureRollouts();
 	// Deleted LPARs count until they were deleted
 	const { active: _active, ...where } = lparWhere(scope) as ReturnType<typeof lparWhere> & { active?: boolean };
 	const lpars = await db.lpars.findMany({
@@ -669,7 +669,7 @@ export async function getLowFootprint(scope: ReportScope, maxLpars: number): Pro
 
 /** Report C2: changes on the LPARs in scope from `start` (inclusive) to `end` (exclusive). */
 export async function getChangeHistory(scope: ReportScope, start: Date, end: Date, hidePtf = false): Promise<ChangeHistory> {
-	await backfillInstallHistory();
+	await ensureInstallHistory();
 	// LPARs that existed at some point in the period (deleted ones count until deleted)
 	const { active: _active, ...where } = lparWhere({ ...scope, asOf: null }) as ReturnType<typeof lparWhere> & { active?: boolean };
 	const [lpars, software] = await Promise.all([
@@ -713,7 +713,7 @@ export async function getChangeHistory(scope: ReportScope, start: Date, end: Dat
 
 /** Report X2: where each product is installed and since when (as of the scope's date), and removed installs. */
 export async function getAuditDefence(scope: ReportScope): Promise<AuditDefence> {
-	await backfillInstallHistory();
+	await ensureInstallHistory();
 	const [lpars, software] = await Promise.all([
 		db.lpars.findMany({
 			where: lparWhere(scope),
@@ -729,7 +729,8 @@ export async function getAuditDefence(scope: ReportScope): Promise<AuditDefence>
 			lpar_id: { in: lpars.map((l) => l.id) },
 			software_id: { in: software.map((s) => s.id) },
 			occurred_at: { lte: scope.asOf ?? new Date() }
-		}
+		},
+		select: HISTORY_ROW_SELECT
 	});
 	return buildAuditDefence({
 		lpars: lpars.map(({ customers, ...l }) => ({ ...l, customer: customers })),
@@ -743,7 +744,7 @@ export async function getAuditDefence(scope: ReportScope): Promise<AuditDefence>
  * months, each from the installed matrix as of that date (install history replay).
  */
 export async function getTrends(scope: ReportScope, months: number, today = new Date()): Promise<Trends> {
-	await backfillInstallHistory();
+	await ensureInstallHistory();
 	const [software, history] = await Promise.all([
 		db.software.findMany({ where: softwareWhere(scope), select: { id: true } }),
 		db.lpar_software_history.aggregate({ _min: { created_at: true } })

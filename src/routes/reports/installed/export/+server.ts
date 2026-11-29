@@ -6,6 +6,7 @@ import { csvDownload, toCsv } from '#lib/utils/csv.ts';
 
 /** CSV of the installed software matrix: one row per LPAR x product, same filters as the page. */
 export const GET: RequestHandler = async ({ url }) => {
-	const matrix = await getInstalledMatrix(readScope(url));
-	return csvDownload('installed-software', toCsv(MATRIX_CSV_COLUMNS, matrixRecords(matrix)), readScope(url).asOf);
+	const scope = readScope(url);
+	const matrix = await getInstalledMatrix(scope);
+	return csvDownload('installed-software', toCsv(MATRIX_CSV_COLUMNS, matrixRecords(matrix)), scope.asOf);
 };

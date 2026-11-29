@@ -2,6 +2,10 @@
  * Date formatting utilities
  */
 
+/** YYYY-MM-DD (UTC), as reports and CSVs show dates; empty for no date */
+export const isoDate = (date: Date | string | null | undefined): string =>
+	date ? new Date(date).toISOString().slice(0, 10) : '';
+
 export function formatDate(date: Date | string): string {
 	const d = typeof date === 'string' ? new Date(date) : date;
 	return d.toLocaleDateString('en-US', {

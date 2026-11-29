@@ -6,6 +6,7 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import ReportFilters from '#lib/components/reports/ReportFilters.svelte';
 	import type { CountedStatus } from '#lib/utils/package-compliance.ts';
+	import { MATRIX_STATUS_STYLE } from '#lib/utils/installed-matrix.ts';
 
 	let { data }: { data: PageData } = $props();
 
@@ -13,14 +14,13 @@
 	const totals = $derived(report.totals);
 	const exportUrl = $derived(`/reports/package-compliance/export${page.url.search}`);
 
-	/** Same colours and marks as the installed software matrix (R1) */
-	const COLUMNS: { status: CountedStatus; label: string; cls: string }[] = [
-		{ status: 'match', label: 'Match', cls: '' },
-		{ status: 'behind', label: '▼ Behind', cls: 'bg-amber-100 text-amber-900' },
-		{ status: 'ahead', label: '▲ Ahead', cls: 'bg-blue-100 text-blue-900' },
-		{ status: 'not_in_package', label: '✚ Not in package', cls: 'bg-gray-100 text-gray-700' },
-		{ status: 'missing', label: '⊘ Missing', cls: 'bg-red-100 text-red-800' }
-	];
+	/** Short column labels; colours and marks as in the installed software matrix (R1) */
+	const LABEL: Record<CountedStatus, string> = { match: 'Match', behind: 'Behind', ahead: 'Ahead', not_in_package: 'Not in package', missing: 'Missing' };
+	const COLUMNS = (Object.keys(LABEL) as CountedStatus[]).map((status) => ({
+		status,
+		label: `${MATRIX_STATUS_STYLE[status].mark} ${LABEL[status]}`.trim(),
+		cls: MATRIX_STATUS_STYLE[status].cls
+	}));
 
 	const pct = (n: number | null) => (n === null ? '–' : `${Math.round(n * 100)}%`);
 	const barColour = (n: number) => (n === 1 ? 'bg-green-600' : n >= 0.5 ? 'bg-amber-500' : 'bg-red-500');

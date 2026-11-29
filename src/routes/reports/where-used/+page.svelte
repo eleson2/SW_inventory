@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isoDate } from '#lib/utils/date-format.ts';
 	import type { PageData } from './$types';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
@@ -6,14 +7,14 @@
 	import Card from '#lib/components/ui/Card.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import ReportFilters from '#lib/components/reports/ReportFilters.svelte';
-	import type { MatrixStatus } from '#lib/utils/installed-matrix.ts';
+	import { MATRIX_STATUS_STYLE } from '#lib/utils/installed-matrix.ts';
 
 	let { data }: { data: PageData } = $props();
 
 	const report = $derived(data.report);
-	const rows = $derived(data.release ? report.rows.filter((r) => r.release === data.release) : report.rows);
-	const lparCount = $derived(new Set(rows.map((r) => r.lpar.id)).size);
-	const customerCount = $derived(new Set(rows.map((r) => r.lpar.customer.id)).size);
+	const rows = $derived(report.rows);
+	const lparCount = $derived(report.lparCount);
+	const customerCount = $derived(report.customerCount);
 	const exportUrl = $derived(`/reports/where-used/export${page.url.search}`);
 
 	/** Products grouped by vendor for the picker */
@@ -32,16 +33,7 @@
 		goto(`${page.url.pathname}?${params}`);
 	}
 
-	/** Same colours and marks as the installed software matrix (R1) */
-	const STATUS: Record<MatrixStatus, { label: string; cls: string }> = {
-		match: { label: 'matches package', cls: 'bg-green-100 text-green-900' },
-		behind: { label: '▼ behind package', cls: 'bg-amber-100 text-amber-900' },
-		ahead: { label: '▲ ahead of package', cls: 'bg-blue-100 text-blue-900' },
-		not_in_package: { label: '✚ not in package', cls: 'bg-gray-100 text-gray-700' },
-		missing: { label: '⊘ missing', cls: 'bg-red-100 text-red-800' },
-		no_package: { label: 'no package', cls: 'text-muted-foreground' }
-	};
-	const fmtDate = (d: Date | null) => (d ? new Date(d).toISOString().slice(0, 10) : '');
+	const STATUS = MATRIX_STATUS_STYLE;
 </script>
 
 <svelte:head>
@@ -99,7 +91,7 @@
 				</label>
 			{/if}
 		</div>
-		<ReportFilters asOf options={data.options} scope={data.scope} keep={['product', 'release']} />
+		<ReportFilters asOf options={data.options} scope={data.scope} />
 	</Card>
 
 	{#if data.products.length === 0}
@@ -150,9 +142,9 @@
 							<td class="px-3 py-1.5 font-medium">
 								<a href="/lpars/{r.lpar.id}" class="text-primary hover:underline" title={r.lpar.name}>{r.lpar.code}</a>
 							</td>
-							<td class="px-3 py-1.5 whitespace-nowrap tabular-nums">{fmtDate(r.installedDate)}</td>
+							<td class="px-3 py-1.5 whitespace-nowrap tabular-nums">{isoDate(r.installedDate)}</td>
 							<td class="px-3 py-1.5 whitespace-nowrap">
-								<span class="rounded px-1.5 text-xs {STATUS[r.status].cls}">{STATUS[r.status].label}</span>
+								<span class="rounded px-1.5 text-xs {STATUS[r.status].cls}">{STATUS[r.status].mark} {STATUS[r.status].text}</span>
 								{#if r.lpar.package}
 									<span class="text-xs text-muted-foreground">{r.lpar.package.code}</span>
 								{/if}

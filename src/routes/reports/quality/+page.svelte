@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isoDate } from '#lib/utils/date-format.ts';
 	import type { PageData } from './$types';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
@@ -28,7 +29,6 @@
 		goto(`${page.url.pathname}?${params}`);
 	}
 
-	const fmtDate = (d: Date) => new Date(d).toISOString().slice(0, 10);
 	const level = (v: string | null, p: string | null) => [v, p].filter(Boolean).join(' ') || '?';
 </script>
 
@@ -53,7 +53,7 @@
 	</PageHeader>
 
 	<Card class="p-4 print:border-0 print:p-0 print:shadow-none">
-		<ReportFilters options={data.options} scope={data.scope} keep={['from', 'to']} />
+		<ReportFilters options={data.options} scope={data.scope} />
 		<div class="mt-3 flex flex-wrap items-end gap-2 border-t pt-3 text-sm print:hidden">
 			<label>
 				<span class="mb-1 block text-xs font-medium text-muted-foreground">From</span>
@@ -114,13 +114,13 @@
 							<td class="px-3 py-1.5 text-right tabular-nums">{row.rollbacks}</td>
 							<td class="px-3 py-1.5 text-right tabular-nums">{row.lparCount}</td>
 							<td class="px-3 py-1.5 text-right tabular-nums">{row.customerCount}</td>
-							<td class="px-3 py-1.5 whitespace-nowrap tabular-nums">{fmtDate(row.latest)}</td>
+							<td class="px-3 py-1.5 whitespace-nowrap tabular-nums">{isoDate(row.latest)}</td>
 							<td class="px-3 py-1.5 font-normal">{row.events[0].reason ?? ''}</td>
 						</tr>
 						{#each row.events as e, i (i)}
 							<tr class="border-b bg-gray-50 text-xs {showEach ? '' : 'hidden print:table-row'}">
 								<td></td>
-								<td class="px-3 py-1 whitespace-nowrap tabular-nums">{fmtDate(e.at)}</td>
+								<td class="px-3 py-1 whitespace-nowrap tabular-nums">{isoDate(e.at)}</td>
 								<td colspan="3" class="px-3 py-1">{e.lpar.code} <span class="text-muted-foreground">({e.lpar.customer.name})</span></td>
 								<td class="px-3 py-1 whitespace-nowrap">{level(e.from_version, e.from_ptf)} → {level(e.to_version, e.to_ptf)}</td>
 								<td class="px-3 py-1">{e.reason ?? ''}</td>

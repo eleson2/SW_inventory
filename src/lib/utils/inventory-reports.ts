@@ -7,6 +7,7 @@ import { comparePtfLevels, compareVersions } from './version-parser.ts';
 import { releaseOf } from './vendor-base.ts';
 import { releaseEndOfSupport } from './end-of-support.ts';
 import type { InstalledMatrix, MatrixCustomer, MatrixLpar, MatrixSoftware, MatrixStatus } from './installed-matrix.ts';
+import { byText } from './collections.ts';
 
 /** Known versions of a product, to name the release of an install in the inventory's notation */
 export type KnownVersions = Record<
@@ -14,7 +15,6 @@ export type KnownVersions = Record<
 	{ version: string; vendor_version: string | null; end_of_support?: Date | null }[]
 >;
 
-const byText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
 /** Release first, then PTF level */
 const compareLevel = (a: { release: string; ptf: string | null }, b: { release: string; ptf: string | null }) =>
 	compareVersions(a.release, b.release) || comparePtfLevels(a.ptf, b.ptf);
@@ -37,11 +37,11 @@ export interface WhereUsed {
 	rows: WhereUsedRow[];
 	lparCount: number;
 	customerCount: number;
-	/** Per release, then per PTF level: number of LPARs, newest first */
+	/** Per release, then per PTF level: number of LPARs, newest first (every release, also when filtered) */
 	releases: { software: MatrixSoftware; release: string; count: number; ptfs: { ptf: string | null; count: number }[] }[];
 }
 
-/** Every LPAR running the matrix's products (optionally only the given releases). */
+/** Every LPAR running the matrix's products; rows and counts optionally only the given releases. */
 export function buildWhereUsed(matrix: InstalledMatrix, known: KnownVersions, releases: string[] = []): WhereUsed {
 	const lparById = new Map(matrix.lpars.map((l) => [l.id, l]));
 	const rows: WhereUsedRow[] = [];
@@ -50,7 +50,6 @@ export function buildWhereUsed(matrix: InstalledMatrix, known: KnownVersions, re
 			for (const [lparId, cell] of Object.entries(row.cells)) {
 				if (!cell.installed) continue; // "missing" cells: not running it
 				const release = releaseOf(cell.installed, { versions: known[row.software.id] ?? [] });
-				if (releases.length && !releases.includes(release)) continue;
 				rows.push({
 					lpar: lparById.get(lparId)!,
 					software: row.software,
@@ -83,10 +82,11 @@ export function buildWhereUsed(matrix: InstalledMatrix, known: KnownVersions, re
 	}
 	for (const e of byRelease.values()) e.ptfs.sort((a, b) => comparePtfLevels(b.ptf, a.ptf));
 
+	const shown = releases.length ? rows.filter((r) => releases.includes(r.release)) : rows;
 	return {
-		rows,
-		lparCount: new Set(rows.map((r) => r.lpar.id)).size,
-		customerCount: new Set(rows.map((r) => r.lpar.customer.id)).size,
+		rows: shown,
+		lparCount: new Set(shown.map((r) => r.lpar.id)).size,
+		customerCount: new Set(shown.map((r) => r.lpar.customer.id)).size,
 		releases: [...byRelease.values()]
 	};
 }

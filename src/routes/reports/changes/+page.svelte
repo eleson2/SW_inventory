@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isoDate } from '#lib/utils/date-format.ts';
 	import type { PageData } from './$types';
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
@@ -32,7 +33,6 @@
 	}
 	const label = (e: string) =>
 		(data.customerView ? CUSTOMER_EVENT_LABEL : EVENT_LABEL)[e as HistoryEvent] ?? e;
-	const fmt = (d: Date | string) => new Date(d).toISOString().slice(0, 10);
 	const eventClass: Record<string, string> = {
 		install: 'bg-green-100 text-green-900',
 		upgrade: 'bg-blue-100 text-blue-900',
@@ -99,7 +99,7 @@
 				Customer view
 			</label>
 		</div>
-		<ReportFilters options={data.options} scope={data.scope} keep={['from', 'to', 'ptf', 'view']} />
+		<ReportFilters options={data.options} scope={data.scope} />
 	</Card>
 
 	<p class="text-sm">
@@ -174,7 +174,7 @@
 								{#each l.events as e (e.id)}
 									<tr class="border-b last:border-b-0 align-top">
 										<td class="py-1 pr-3 tabular-nums whitespace-nowrap">
-											{fmt(e.occurred_at)}{#if e.reconstructed && !data.customerView}<span
+											{isoDate(e.occurred_at)}{#if e.reconstructed && !data.customerView}<span
 													class="text-muted-foreground"
 													title="Rebuilt from data recorded before the install history existed; the date may be approximate"
 												>

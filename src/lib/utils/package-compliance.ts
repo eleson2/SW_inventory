@@ -4,6 +4,7 @@
  * it); software outside the package counts against compliance. LPARs without a package have no %.
  */
 import type { InstalledMatrix, MatrixLpar, MatrixStatus } from './installed-matrix.ts';
+import { byText } from './collections.ts';
 
 export type CountedStatus = Exclude<MatrixStatus, 'no_package'>;
 export const COUNTED: CountedStatus[] = ['match', 'behind', 'ahead', 'not_in_package', 'missing'];
@@ -30,7 +31,6 @@ export interface ComplianceReport {
 	};
 }
 
-const byText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
 
 export function buildCompliance(matrix: InstalledMatrix): ComplianceReport {
 	const rows: ComplianceRow[] = matrix.lpars.map((lpar) => {

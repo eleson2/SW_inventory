@@ -1,12 +1,12 @@
 import type { Actions, PageServerLoad } from './$types';
 import { error, fail } from '@sveltejs/kit';
 import { db } from '#lib/server/db.ts';
-import { backfillRollouts, planRollouts, RolloutError, updateRollouts } from '#lib/server/rollouts.ts';
+import { ensureRollouts, planRollouts, RolloutError, updateRollouts } from '#lib/server/rollouts.ts';
 import { requireOnLpars } from '#lib/server/scopes.ts';
 import { can, canAnywhere } from '#lib/utils/permissions.ts';
 
 export const load: PageServerLoad = async ({ params, locals }) => {
-	await backfillRollouts();
+	await ensureRollouts();
 	const pkg = await db.packages.findUnique({
 		where: { id: params.id },
 		select: { id: true, code: true, name: true, version: true, release_date: true, active: true }

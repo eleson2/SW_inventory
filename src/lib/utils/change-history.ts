@@ -5,6 +5,7 @@
  * Pure functions; query in #lib/server/reports.ts.
  */
 import { EVENT_LABEL, SOURCE_LABEL, versionText, type HistoryEvent, type HistorySource } from './install-history.ts';
+import { byText } from './collections.ts';
 
 const DAY = 86_400_000;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -80,7 +81,6 @@ export interface ChangeHistory {
 	reconstructed: number;
 }
 
-const byText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
 
 /** Group events per customer and LPAR, oldest first within an LPAR (reads like a log). */
 export function buildChangeHistory(events: ChangeEvent[], options: { hidePtf?: boolean } = {}): ChangeHistory {

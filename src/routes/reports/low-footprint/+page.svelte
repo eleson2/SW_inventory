@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isoDate } from '#lib/utils/date-format.ts';
 	import type { PageData } from './$types';
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
@@ -30,7 +31,6 @@
 		params.set('product', softwareId);
 		return `/reports/where-used?${params}`;
 	};
-	const fmtDate = (d: Date | string | null) => (d ? new Date(d).toISOString().slice(0, 10) : '');
 	const notSet = $derived(data.options.lpars.filter((l) => !l.environment).length);
 </script>
 
@@ -66,7 +66,7 @@
 			</label>
 			<Button type="submit" variant="outline" disabled={!max || max === report.maxLpars}>Set</Button>
 		</form>
-		<ReportFilters asOf options={data.options} scope={data.scope} keep={['max']} />
+		<ReportFilters asOf options={data.options} scope={data.scope} />
 	</Card>
 
 	<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -119,7 +119,7 @@
 							<td class="px-3 py-1.5 text-right tabular-nums">{r.lpars}</td>
 							<td class="px-3 py-1.5 text-right tabular-nums">{r.customers}</td>
 							<td class="px-3 py-1.5 whitespace-nowrap">{environmentText(r.environments)}</td>
-							<td class="px-3 py-1.5 whitespace-nowrap tabular-nums">{fmtDate(r.lastChange)}</td>
+							<td class="px-3 py-1.5 whitespace-nowrap tabular-nums">{isoDate(r.lastChange)}</td>
 							<td class="px-3 py-1.5">
 								{#each footprintReasons(r, report.maxLpars) as reason (reason)}
 									<span

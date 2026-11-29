@@ -6,11 +6,12 @@ import { csvDownload, toCsv } from '#lib/utils/csv.ts';
 
 /** CSV of where used: one row per LPAR x product. */
 export const GET: RequestHandler = async ({ url }) => {
+	const scope = readScope(url);
 	const release = url.searchParams.get('release');
 	const report = await getWhereUsed(
-		readScope(url),
+		scope,
 		url.searchParams.getAll('product').filter(Boolean),
 		release ? [release] : []
 	);
-	return csvDownload('where-used', toCsv(WHERE_USED_CSV_COLUMNS, whereUsedRecords(report)), readScope(url).asOf);
+	return csvDownload('where-used', toCsv(WHERE_USED_CSV_COLUMNS, whereUsedRecords(report)), scope.asOf);
 };

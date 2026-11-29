@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
+import { toCsv } from './csv.ts';
 import {
 	buildInstalledMatrix,
 	compareWithPackage,
 	matrixRecords,
-	toCsv,
 	type MatrixInstall,
 	type MatrixLpar
 } from './installed-matrix.ts';

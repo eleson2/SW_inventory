@@ -95,7 +95,7 @@
 				</select>
 			</label>
 		</div>
-		<ReportFilters options={data.options} scope={data.scope} keep={['months', 'compare']} />
+		<ReportFilters options={data.options} scope={data.scope} />
 	</Card>
 
 	<p class="text-xs text-muted-foreground">

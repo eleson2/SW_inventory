@@ -6,6 +6,7 @@ import { csvDownload, toCsv } from '#lib/utils/csv.ts';
 
 /** CSV of the currency score: one row per LPAR. */
 export const GET: RequestHandler = async ({ url }) => {
-	const report = await getCurrency(readScope(url));
-	return csvDownload('currency', toCsv(CURRENCY_CSV_COLUMNS, currencyRecords(report)), readScope(url).asOf);
+	const scope = readScope(url);
+	const report = await getCurrency(scope);
+	return csvDownload('currency', toCsv(CURRENCY_CSV_COLUMNS, currencyRecords(report)), scope.asOf);
 };

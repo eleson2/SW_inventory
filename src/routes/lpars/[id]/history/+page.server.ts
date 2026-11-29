@@ -1,12 +1,12 @@
 import type { PageServerLoad } from './$types';
 import { error } from '@sveltejs/kit';
 import { db } from '#lib/server/db.ts';
-import { backfillInstallHistory } from '#lib/server/install-history.ts';
+import { ensureInstallHistory } from '#lib/server/install-history.ts';
 import { endOfDay, installsAt } from '#lib/utils/install-history.ts';
 
 /** D2: every recorded change of what this LPAR has installed, newest first. */
 export const load: PageServerLoad = async ({ params, url }) => {
-	await backfillInstallHistory();
+	await ensureInstallHistory();
 	const lpar = await db.lpars.findUnique({
 		where: { id: params.id },
 		select: { id: true, code: true, name: true, customers: { select: { name: true } } }

@@ -4,6 +4,7 @@
  * category overlaps when such products are installed anywhere in scope; LPARs running two
  * of them side by side are counted and highlighted. Pure functions; query in #lib/server/reports.ts.
  */
+import { byText, pushTo } from './collections.ts';
 
 export interface OverlapLpar {
 	id: string;
@@ -48,7 +49,6 @@ export interface OverlapReport {
 	lparsWithOverlap: number;
 }
 
-const byText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
 
 /** Two products overlap: always across vendors, within a vendor only when asked */
 const overlaps = (a: OverlapSoftware, b: OverlapSoftware, sameVendor: boolean) =>
@@ -78,7 +78,7 @@ export function buildOverlap(
 			unclassified++;
 			continue;
 		}
-		byCategory.set(s.category.id, [...(byCategory.get(s.category.id) ?? []), s]);
+		pushTo(byCategory, s.category.id, s);
 	}
 
 	const categories: OverlapCategory[] = [];

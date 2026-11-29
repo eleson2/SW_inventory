@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isoDate } from '#lib/utils/date-format.ts';
 	import type { PageData } from './$types';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
@@ -22,7 +23,6 @@
 		else params.delete(key);
 		goto(`${page.url.pathname}?${params}`);
 	}
-	const fmt = (d: Date | string) => new Date(d).toISOString().slice(0, 10);
 	const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 </script>
 
@@ -49,7 +49,7 @@
 			</label>
 			<span class="text-muted-foreground">Tip: choose one vendor under Vendors for the audit you are answering.</span>
 		</div>
-		<ReportFilters asOf options={data.options} scope={data.scope} keep={['removed']} />
+		<ReportFilters asOf options={data.options} scope={data.scope} />
 	</Card>
 
 	<p class="text-sm">
@@ -103,14 +103,14 @@
 										<td class="px-3 py-1 text-muted-foreground">{i.lpar.environment ?? ''}</td>
 										<td class="px-3 py-1 whitespace-nowrap">{versionText(i.version, i.ptf_level)}</td>
 										<td class="px-3 py-1 tabular-nums whitespace-nowrap">
-											{fmt(i.installedSince)}{#if i.rebuilt}<span
+											{isoDate(i.installedSince)}{#if i.rebuilt}<span
 													class="text-muted-foreground"
 													title="Rebuilt from data recorded before the install history existed: the product was there at least since this date">
 													*</span
 												>{/if}
 										</td>
-										<td class="px-3 py-1 tabular-nums">{fmt(i.releaseSince)}</td>
-										<td class="px-3 py-1 tabular-nums">{fmt(i.lastChange)}</td>
+										<td class="px-3 py-1 tabular-nums">{isoDate(i.releaseSince)}</td>
+										<td class="px-3 py-1 tabular-nums">{isoDate(i.lastChange)}</td>
 									</tr>
 								{/each}
 							</tbody>
@@ -120,7 +120,7 @@
 						<div class="border-t px-4 py-2 text-xs">
 							<span class="font-medium">Removed earlier:</span>
 							{p.removed
-								.map((r) => `${r.lpar.code} (${r.lpar.customer.name}) ${versionText(r.version, r.ptf_level)}, ${fmt(r.from)} – ${fmt(r.to)}`)
+								.map((r) => `${r.lpar.code} (${r.lpar.customer.name}) ${versionText(r.version, r.ptf_level)}, ${isoDate(r.from)} – ${isoDate(r.to)}`)
 								.join('; ')}
 						</div>
 					{/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isoDate } from '#lib/utils/date-format.ts';
 	import type { PageData } from './$types';
 	import { page } from '$app/state';
 	import PageHeader from '#lib/components/common/PageHeader.svelte';
@@ -9,7 +10,6 @@
 	let { data }: { data: PageData } = $props();
 
 	const exportUrl = $derived(`/reports/maintenance-uptake/export${page.url.search}`);
-	const fmtDate = (d: Date) => new Date(d).toISOString().slice(0, 10);
 	const pct = (n: number | null) => (n === null ? '–' : `${Math.round(n * 100)}%`);
 </script>
 
@@ -63,7 +63,7 @@
 									<td class="px-3 py-1.5 font-medium">
 										<a href="/bundles/{l.bundle.id}" class="hover:underline">{l.bundle.code}</a>
 									</td>
-									<td class="px-3 py-1.5 tabular-nums">{fmtDate(l.bundle.release_date)}</td>
+									<td class="px-3 py-1.5 tabular-nums">{isoDate(l.bundle.release_date)}</td>
 									<td class="px-3 py-1.5 text-right tabular-nums">{l.months} mo</td>
 									<td class="px-3 py-1.5 text-right tabular-nums">{l.reached} of {l.lpars}</td>
 									<td class="px-3 py-1.5">

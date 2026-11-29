@@ -6,6 +6,8 @@
  */
 import { compareVersions } from './version-parser.ts';
 import { pairKey, type HistoryRow } from './install-history.ts';
+import { byText, pushTo } from './collections.ts';
+import { isoDate } from './date-format.ts';
 
 export interface AuditLpar {
 	id: string;
@@ -58,7 +60,6 @@ export interface AuditDefence {
 	totals: { products: number; installs: number; lpars: number; removed: number; rebuilt: number };
 }
 
-const byText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
 
 /** Walk one LPAR x product's events (oldest first) up to `at`. */
 function walk(events: HistoryRow[]) {
@@ -101,7 +102,7 @@ export function buildAuditDefence(input: {
 	for (const e of [...input.events].sort((a, b) => a.occurred_at.getTime() - b.occurred_at.getTime())) {
 		if (!lparById.has(e.lpar_id) || !softwareById.has(e.software_id)) continue;
 		const key = pairKey(e.lpar_id, e.software_id);
-		pairs.set(key, [...(pairs.get(key) ?? []), e]);
+		pushTo(pairs, key, e);
 	}
 
 	const products = new Map<string, AuditProduct>();
@@ -180,7 +181,6 @@ export const AUDIT_CSV_COLUMNS = [
 	'rebuilt'
 ] as const;
 
-const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : '');
 
 /** CSV: one row per install, then one per removed earlier install */
 export function auditRecords(report: AuditDefence): Record<(typeof AUDIT_CSV_COLUMNS)[number], string>[] {
@@ -200,9 +200,9 @@ export function auditRecords(report: AuditDefence): Record<(typeof AUDIT_CSV_COL
 					status: 'installed',
 					version: i.version,
 					ptf_level: i.ptf_level ?? '',
-					installed_since: day(i.installedSince),
-					release_since: day(i.releaseSince),
-					last_change: day(i.lastChange),
+					installed_since: isoDate(i.installedSince),
+					release_since: isoDate(i.releaseSince),
+					last_change: isoDate(i.lastChange),
 					removed_on: '',
 					rebuilt: i.rebuilt ? 'yes' : ''
 				})),
@@ -211,10 +211,10 @@ export function auditRecords(report: AuditDefence): Record<(typeof AUDIT_CSV_COL
 					status: 'removed',
 					version: r.version ?? '',
 					ptf_level: r.ptf_level ?? '',
-					installed_since: day(r.from),
+					installed_since: isoDate(r.from),
 					release_since: '',
 					last_change: '',
-					removed_on: day(r.to),
+					removed_on: isoDate(r.to),
 					rebuilt: ''
 				}))
 			];

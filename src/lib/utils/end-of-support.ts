@@ -2,8 +2,9 @@
  * End-of-support horizon (report L1): installed releases with their end-of-support date, the
  * ones ending within 12 months highlighted. Pure functions; the query is in #lib/server/reports.ts.
  */
-import { compareVersions, equivalentVersion } from './version-parser.ts';
+import { compareVersions, isRelease } from './version-parser.ts';
 import { releaseOf, type BaseInstall, type BaseLpar, type BaseSoftware } from './vendor-base.ts';
+import { byText } from './collections.ts';
 
 /** Releases ending within this many months are called out */
 export const EOS_WARNING_MONTHS = 12;
@@ -34,7 +35,6 @@ export interface EosReport {
 	lparsAtRisk: number;
 }
 
-const byText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
 
 /** Whole calendar months from `from` to `to` (negative when `to` is earlier). */
 export function monthsBetween(from: Date, to: Date): number {
@@ -58,7 +58,7 @@ export function releaseEndOfSupport(software: Pick<EosSoftware, 'versions'>, rel
 		.filter(
 			(v) =>
 				v.end_of_support &&
-				(equivalentVersion(v.version, release) || (!!v.vendor_version && equivalentVersion(v.vendor_version, release)))
+				isRelease(v, release)
 		)
 		.map((v) => v.end_of_support!.getTime());
 	return dates.length ? new Date(Math.max(...dates)) : null;

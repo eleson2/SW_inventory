@@ -95,6 +95,21 @@ export async function backfillRollouts(): Promise<number> {
  * becomes a superseded rollout, and an installed rollout gets the audit's (earlier) install date.
  * Only adds what is missing, so it is safe to run on every call.
  */
+let rolloutBackfill: Promise<number> | null = null;
+
+/**
+ * `backfillRollouts()` (with the audit-log import) once per process, for the pages that read
+ * rollouts. Later package changes record their rollouts (markInstalled); a data import restarts
+ * the server. Concurrent callers share the one run; after a failure the next call tries again.
+ */
+export function ensureRollouts(): Promise<number> {
+	rolloutBackfill ??= backfillRollouts().catch((e: unknown) => {
+		rolloutBackfill = null;
+		throw e;
+	});
+	return rolloutBackfill;
+}
+
 export async function importAuditHistory(): Promise<number> {
 	const entries = await db.audit_log.findMany({
 		where: { entity_type: 'lpar', action: { in: ['create', 'update'] } },
@@ -222,7 +237,7 @@ export async function updateRollouts(
  * by then (the latest such if several). LPARs without one are left out.
  */
 export async function packagesAt(lparIds: string[], at: Date): Promise<Map<string, string>> {
-	await backfillRollouts();
+	await ensureRollouts();
 	const rows = await db.lpar_package_rollouts.findMany({
 		where: {
 			lpar_id: { in: lparIds },

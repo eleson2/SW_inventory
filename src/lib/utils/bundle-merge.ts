@@ -12,6 +12,7 @@
  */
 import type { PackageItem } from '#lib/schemas/package.ts';
 import { compareVersions, equivalentVersion } from './version-parser.ts';
+import { pushTo } from './collections.ts';
 
 export interface MergeBundle {
 	id: string;
@@ -60,7 +61,7 @@ type BundleItem = MergeBundle['items'][number];
 
 function groupBySoftware(items: BundleItem[]): Map<string, BundleItem[]> {
 	const groups = new Map<string, BundleItem[]>();
-	for (const item of items) groups.set(item.software_id, [...(groups.get(item.software_id) ?? []), item]);
+	for (const item of items) pushTo(groups, item.software_id, item);
 	return groups;
 }
 

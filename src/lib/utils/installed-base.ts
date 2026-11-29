@@ -1,3 +1,4 @@
+import { pushTo } from './collections.ts';
 /**
  * Report V1: installed base summary with trend. The footprint per vendor at the end of each
  * month, from the package every LPAR had installed then (lpar_package_rollouts) and that
@@ -85,7 +86,7 @@ export function buildInstalledBase(
 	points: Date[]
 ): InstalledBase {
 	const byLpar = new Map<string, BaseRollout[]>();
-	for (const r of input.rollouts) byLpar.set(r.lpar_id, [...(byLpar.get(r.lpar_id) ?? []), r]);
+	for (const r of input.rollouts) pushTo(byLpar, r.lpar_id, r);
 	const vendors = new Map<string, BaseVendor>();
 
 	const result = points.map((at): BasePoint => {

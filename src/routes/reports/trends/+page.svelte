@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isoDate } from '#lib/utils/date-format.ts';
 	import type { PageData } from './$types';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
@@ -166,13 +167,13 @@
 				{/each}
 			</span>
 		</div>
-		<ReportFilters options={data.options} scope={data.scope} keep={['months', 'group']} />
+		<ReportFilters options={data.options} scope={data.scope} />
 	</Card>
 
 	{#if anyRebuilt}
 		<p class="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-muted-foreground">
 			Shaded months (*) are before the install history started recording
-			{#if data.options.historyStart}({new Date(data.options.historyStart).toISOString().slice(0, 10)}){/if}: they rest on
+			{#if data.options.historyStart}({isoDate(data.options.historyStart)}){/if}: they rest on
 			history rebuilt from install dates, so earlier changes may be missing and the line is flatter than it was.
 		</p>
 	{/if}

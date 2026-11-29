@@ -2,7 +2,8 @@
  * Vendor installed base (report R3): per product and release, how many LPARs and customers
  * run it, with the PTF range. Pure functions; the database query is in #lib/server/reports.ts.
  */
-import { comparePtfLevels, compareVersions, equivalentVersion } from './version-parser.ts';
+import { comparePtfLevels, compareVersions, equivalentVersion, isRelease } from './version-parser.ts';
+import { byText, pushTo } from './collections.ts';
 
 export interface BaseCustomer {
 	id: string;
@@ -67,14 +68,11 @@ export interface VendorBase {
 	vendors: { vendor: BaseSoftware['vendor']; products: BaseProduct[] }[];
 }
 
-const byText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
 
 /** The release an install belongs to, in the inventory's notation where known. */
 export function releaseOf(install: { version: string }, software: Pick<BaseSoftware, 'versions'>): string {
 	const v = install.version.trim();
-	const known = software.versions.find(
-		(k) => equivalentVersion(k.version, v) || (!!k.vendor_version && equivalentVersion(k.vendor_version, v))
-	);
+	const known = software.versions.find((k) => isRelease(k, v));
 	return known?.version ?? v;
 }
 
@@ -104,7 +102,7 @@ export function buildVendorBase(input: {
 		const release = releaseOf(install, software);
 		let releases = grouped.get(software.id);
 		if (!releases) grouped.set(software.id, (releases = new Map()));
-		releases.set(release, [...(releases.get(release) ?? []), { lpar, ptf: install.ptf_level }]);
+		pushTo(releases, release, { lpar, ptf: install.ptf_level });
 		allLpars.add(lpar.id);
 		allCustomers.set(lpar.customer.id, lpar.customer);
 		installs++;

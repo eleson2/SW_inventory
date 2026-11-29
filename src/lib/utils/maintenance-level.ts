@@ -3,10 +3,11 @@
  * (RSU, CARS) that every product of that vendor on the LPAR reaches, and how old it is.
  * Pure functions; the query is in #lib/server/reports.ts.
  */
-import { compareVersions, equivalentVersion } from './version-parser.ts';
+import { compareVersions, isRelease } from './version-parser.ts';
 import { compareWithPackage } from './installed-matrix.ts';
 import { monthsBetween } from './end-of-support.ts';
 import type { BaseCustomer } from './vendor-base.ts';
+import { byText } from './collections.ts';
 
 /** Under this many months: green; up to STALE: amber; older: red */
 export const LEVEL_FRESH_MONTHS = 6;
@@ -59,7 +60,6 @@ export interface MaintenanceLevels {
 	rows: LevelRow[];
 }
 
-const byText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
 
 export function levelAge(months: number | null): LevelAge {
 	if (months === null) return 'below';
@@ -75,11 +75,7 @@ export function levelAge(months: number | null): LevelAge {
 export function reachesLevel(install: LevelInstall, bundle: LevelBundle): boolean | undefined {
 	const items = bundle.items.filter((i) => i.software_id === install.software_id);
 	if (items.length === 0) return undefined;
-	const same = items.find(
-		(i) =>
-			equivalentVersion(install.version, i.version) ||
-			(!!i.vendor_version && equivalentVersion(install.version, i.vendor_version))
-	);
+	const same = items.find((i) => isRelease(i, install.version));
 	const item = same ?? [...items].sort((a, b) => compareVersions(b.version, a.version))[0];
 	return compareWithPackage(install, item) !== 'behind';
 }

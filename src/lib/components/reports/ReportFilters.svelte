@@ -20,13 +20,10 @@
 	let {
 		options,
 		scope,
-		keep = [],
 		asOf: allowAsOf = false
 	}: {
 		options: ReportFilterOptions;
 		scope: ReportScope;
-		/** Report-specific URL params that Apply keeps (e.g. "since"); Reset drops them */
-		keep?: string[];
 		/** The report can show a past state: offer the "As of" date (?asof=) */
 		asOf?: boolean;
 	} = $props();
@@ -119,6 +116,9 @@
 		ticked = next;
 	}
 
+	/** The URL params these filters own; Apply keeps every other (report-specific) one, Reset drops all */
+	const SCOPE_PARAMS = new Set(['customer', 'lpar', 'vendor', 'software', 'category', 'env', 'asof', 'set']);
+
 	function scopeParams() {
 		const params = new URLSearchParams();
 		customers.forEach((id) => params.append('customer', id));
@@ -130,7 +130,7 @@
 		environments.forEach((e) => params.append('env', e));
 		if (allowAsOf && asof && asof < today) params.set('asof', asof);
 		if (matchesSet) params.set('set', setId);
-		for (const key of keep) page.url.searchParams.getAll(key).forEach((v) => params.append(key, v));
+		for (const [key, value] of page.url.searchParams) if (!SCOPE_PARAMS.has(key)) params.append(key, value);
 		return params;
 	}
 

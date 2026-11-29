@@ -4,6 +4,7 @@
  * in scope. Pure functions; query in #lib/server/reports.ts.
  */
 import { NON_PROD, NO_ENVIRONMENT, isEnvironment } from './environment.ts';
+import { byText } from './collections.ts';
 
 export const DEFAULT_MAX_LPARS = 2;
 export const MAX_LPARS_LIMIT = 99;
@@ -58,7 +59,6 @@ export interface LowFootprint {
 	maxLpars: number;
 }
 
-const byText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
 const latest = (a: Date | null, b: Date | null) => (!a ? b : !b ? a : a > b ? a : b);
 
 export function buildLowFootprint(input: {

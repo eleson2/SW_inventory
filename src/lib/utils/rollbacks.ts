@@ -3,6 +3,7 @@
  * Pure functions; the queries are in #lib/server/reports.ts.
  */
 import type { BaseCustomer } from './vendor-base.ts';
+import { byText } from './collections.ts';
 
 /** Open rollbacks older than this many days are flagged */
 export const OPEN_ROLLBACK_FLAG_DAYS = 30;
@@ -83,7 +84,6 @@ export interface QualityReport {
 	totals: { rollbacks: number; products: number; lpars: number };
 }
 
-const byText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
 
 /** V4: rollbacks per product, most rollbacks first. Events outside the given LPARs/software are skipped. */
 export function buildQuality(input: {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isoDate } from '#lib/utils/date-format.ts';
 	import type { PageData } from './$types';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
@@ -30,7 +31,6 @@
 		goto(`${page.url.pathname}?${params}`);
 	}
 
-	const fmtDate = (d: Date | null) => (d ? new Date(d).toISOString().slice(0, 10) : '');
 	const pct = (n: number | null) => (n === null ? '–' : `${Math.round(n * 100)}%`);
 	const visible = (stage: RolloutStage) => showClosed || (stage !== 'superseded' && stage !== 'cancelled');
 </script>
@@ -70,7 +70,7 @@
 				<input type="checkbox" bind:checked={showClosed} /> Show superseded and cancelled
 			</label>
 		</div>
-		<ReportFilters options={data.options} scope={data.scope} keep={['package']} />
+		<ReportFilters options={data.options} scope={data.scope} />
 	</Card>
 
 	{#if data.groups.length === 0}
@@ -85,7 +85,7 @@
 			<div class="flex flex-wrap items-baseline justify-between gap-2">
 				<h2 class="text-lg font-semibold">
 					<a href="/packages/{g.package.id}/rollout" class="hover:underline">{g.package.code} {g.package.version}</a>
-					<span class="text-sm font-normal text-muted-foreground">{g.package.name} · released {fmtDate(g.package.release_date)}</span>
+					<span class="text-sm font-normal text-muted-foreground">{g.package.name} · released {isoDate(g.package.release_date)}</span>
 				</h2>
 				<div class="flex flex-wrap gap-1.5 text-xs">
 					{#each ROLLOUT_STAGES as s (s)}
@@ -128,11 +128,11 @@
 								</td>
 								<td class="px-3 py-1.5"><span class="rounded px-1.5 text-xs {STAGE[r.stage].badge}">{STAGE_LABEL[r.stage]}</span></td>
 								<td class="px-3 py-1.5 whitespace-nowrap tabular-nums {r.overdue ? 'font-semibold text-red-800' : ''}">
-									{fmtDate(r.planned_date)}{r.overdue ? ' (overdue)' : ''}
+									{isoDate(r.planned_date)}{r.overdue ? ' (overdue)' : ''}
 								</td>
 								<td class="px-3 py-1.5 whitespace-nowrap tabular-nums">
-									{fmtDate(r.installed_at)}
-									{#if r.superseded_at}<span class="text-xs text-muted-foreground">superseded {fmtDate(r.superseded_at)}</span>{/if}
+									{isoDate(r.installed_at)}
+									{#if r.superseded_at}<span class="text-xs text-muted-foreground">superseded {isoDate(r.superseded_at)}</span>{/if}
 								</td>
 								<td class="px-3 py-1.5 tabular-nums">
 									{#if r.compliance !== null}
