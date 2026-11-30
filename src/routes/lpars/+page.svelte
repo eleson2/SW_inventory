@@ -57,7 +57,7 @@
 		{
 			key: 'lpar_software',
 			label: 'Software Count',
-			render: (item: Lpar) => item.lpar_software?.length || 0
+			render: (item: Lpar & { _count?: { lpar_software: number } }) => item._count?.lpar_software ?? 0
 		},
 		{
 			key: 'active',

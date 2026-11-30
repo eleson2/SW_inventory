@@ -36,25 +36,7 @@ export const load: PageServerLoad = async ({ url }) => {
 					version: true
 				}
 			},
-			lpar_software: {
-				select: {
-					id: true,
-					software_id: true,
-					current_version: true,
-					current_ptf_level: true,
-					rolled_back: true,
-					software: {
-						select: {
-							id: true,
-							name: true
-						}
-					}
-				},
-				take: 10, // Limit to first 10 for list display
-				orderBy: {
-					installed_date: 'desc'
-				}
-			}
+			_count: { select: { lpar_software: true } }
 		},
 		searchBuilder: (searchTerm) => ({
 			OR: [
