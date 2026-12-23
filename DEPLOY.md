@@ -171,25 +171,39 @@ only for quick tests.
 
 ## Part 2 – Updating and moving data (automated, from the PC)
 
-Once Part 1 is done, everything below runs **(PC)** in the project folder. It needs ssh access
-with a user that has `sudo` (key login recommended; a sudo password is asked once per command).
-Add to the PC's `.env`:
+Once Part 1 is done, everything below runs **(PC)** in the project folder. `npm run deploy` runs
+[deploy-tool](https://github.com/eleson2/deploy-tool) (a separate repo, shared by the apps on the
+server), with the server paths, service and build steps from `deploy.json`. Install it once on the PC:
+
+```
+git clone https://github.com/eleson2/deploy-tool.git   # next to this project, e.g. D:\proj\deploy-tool
+cd deploy-tool && npm link                              # puts `deploy-tool` on the PATH
+```
+
+It needs ssh access with a user that has `sudo` (key login recommended). Add to the PC's `.env`:
 
 ```
 DEPLOY_HOST=ubuntu@demo.yourdomain.com
 ```
 
-**Optional, once: no sudo password.** From a terminal on the PC:
+**Once: setup.** From a terminal on the PC (asks for the sudo password):
 
 ```
-npm run deploy -- setup-sudo
+npm run deploy -- setup
 ```
 
-This installs the server script as `/usr/local/sbin/sw-inventory-remote` (owned by root, refreshed
-from git on every deploy) and a sudoers rule letting the ssh user run only that script without a
-password. Afterwards the commands below need no password, also from scripts and Claude Code.
-Anyone with that ssh login can then deploy commits from `origin/main` and replace or restore the
-data, but gets no other root access. Undo: `sudo rm /etc/sudoers.d/sw-inventory-deploy /usr/local/sbin/sw-inventory-remote`.
+This installs the server script as `/usr/local/sbin/deploy-tool-remote` (owned by root), this app's
+server settings in `/etc/deploy-tool/sw-inventory.conf` (from `deploy.json`), and a sudoers rule
+letting the ssh user run only that script without a password. Afterwards the commands below need no
+password, also from scripts and Claude Code. Anyone with that ssh login can then deploy commits from
+`origin/main` and replace or restore the data, but gets no other root access. Run `setup` again after
+changing `server` in `deploy.json` or updating deploy-tool (`deploy` warns when the server script is
+older). Undo: `sudo rm -r /etc/sudoers.d/deploy-tool /etc/deploy-tool /usr/local/sbin/deploy-tool-remote`
+(this removes it for every app on the server).
+
+Servers set up before deploy-tool may still have `/usr/local/sbin/sw-inventory-remote` and
+`/etc/sudoers.d/sw-inventory-deploy`; they are no longer used:
+`sudo rm /etc/sudoers.d/sw-inventory-deploy /usr/local/sbin/sw-inventory-remote`.
 
 | Task | Command |
 |---|---|
@@ -201,12 +215,15 @@ data, but gets no other root access. Undo: `sudo rm /etc/sudoers.d/sw-inventory-
 | Push an earlier export | `npm run deploy -- data:push --dir backup/server-20261124-101500` |
 | Back up server data now | `npm run deploy -- backup` |
 | List / restore server backups | `npm run deploy -- backups`, `npm run deploy -- restore <name>` |
+| Server log | `npm run deploy -- logs [hours]` |
+| Check `deploy.json` | `npm run deploy -- check` |
 
 **Server data is never lost silently.** Before every deploy, push and restore the server's
-data is saved in `/opt/sw-inventory/backups/<time>-<reason>/` (JSON export, a copy of the
-SQLite file, and the git revision). The newest 30 are kept.
+data is saved in `/opt/sw-inventory/backups/<time>-<reason>/` (JSON export in `data/`, a copy of
+the SQLite file, and the git revision). The newest 30 are kept. Backups made before deploy-tool
+(JSON in `json/`) can still be restored.
 
-What `npm run deploy` does (`deploy/remote.sh` on the server):
+What `npm run deploy` does (the hooks in `deploy.json`):
 1. Refuses if the commit isn't on GitHub's `main` yet (the server pulls from there); uncommitted
    local changes are not deployed.
 2. Backs up the data, checks out exactly that commit, `npm ci`, `db:generate`, `build`.

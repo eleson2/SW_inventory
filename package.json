@@ -21,7 +21,7 @@
     "db:demo": "tsx prisma/demo-data.ts",
     "db:export": "tsx scripts/db-transfer.ts export",
     "db:import": "tsx scripts/db-transfer.ts import",
-    "deploy": "tsx scripts/deploy.ts",
+    "deploy": "deploy-tool",
     "bundles:fetch": "tsx scripts/fetch-bundles/index.ts",
     "bundles:import": "tsx scripts/bundle-import.ts",
     "agent:cost": "tsx scripts/agent-cost.ts",

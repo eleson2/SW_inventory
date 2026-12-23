@@ -1,0 +1,15 @@
+{
+	"name": "sw-inventory",
+	"server": {
+		"appDir": "/opt/sw-inventory/app",
+		"backupDir": "/opt/sw-inventory/backups",
+		"services": ["sw-inventory"]
+	},
+	"hooks": {
+		"build": "npm ci --include=dev --no-audit --no-fund && npm run db:generate && npm run build",
+		"migrate": "npm run db:push",
+		"export": "npm run --silent db:export -- --dir {dir}",
+		"import": "npm run --silent db:import -- --dir {dir} --replace"
+	},
+	"data": { "marker": "software.json", "sqliteUrlEnv": "DATABASE_URL", "sqliteBase": "prisma" }
+}
